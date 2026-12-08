@@ -14,9 +14,11 @@ import jakarta.servlet.http.HttpServletResponse;
 public class InternalApiKeyFilter extends OncePerRequestFilter{
 
     private final String apiKey;
+    private final String previousApiKey;
 
-    public InternalApiKeyFilter(String apiKey) {
+    public InternalApiKeyFilter(String apiKey, String previousApiKey) {
         this.apiKey = apiKey;
+        this.previousApiKey = previousApiKey;
     }
 
     @Override
@@ -32,7 +34,7 @@ public class InternalApiKeyFilter extends OncePerRequestFilter{
 
             String receiveApiKey = request.getHeader("X-Internal-Api-Key");
 
-            if(receiveApiKey == null || !MessageDigest.isEqual(receiveApiKey.getBytes(), apiKey.getBytes())){
+            if(receiveApiKey == null || !esApiKeyValida(receiveApiKey)){
 
                 response.setStatus(401);
                 response.setContentType("application/json");
@@ -50,6 +52,22 @@ public class InternalApiKeyFilter extends OncePerRequestFilter{
 
         }
         
+    }
+
+    /**
+     * Acepta la API key actual o, durante una ventana de rotacion, la
+     * anterior (previousApiKey), para permitir desplegar el emisor y el
+     * receptor sin downtime. previousApiKey puede ser null/vacia fuera de
+     * una rotacion.
+     */
+    private boolean esApiKeyValida(String receiveApiKey) {
+
+        if (MessageDigest.isEqual(receiveApiKey.getBytes(), apiKey.getBytes())) {
+            return true;
+        }
+
+        return previousApiKey != null && !previousApiKey.isBlank()
+            && MessageDigest.isEqual(receiveApiKey.getBytes(), previousApiKey.getBytes());
     }
 
     

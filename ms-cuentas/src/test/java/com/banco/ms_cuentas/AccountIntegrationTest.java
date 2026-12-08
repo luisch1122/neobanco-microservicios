@@ -366,6 +366,24 @@ class AccountIntegrationTest {
     }
 
     @Test
+    void debit_conApiKeyInternaAnteriorDuranteRotacion_seAcepta() throws Exception {
+        String authorization = tokenPara("usuario1@example.com", 1L);
+        String numeroCuenta = crearCuentaYObtenerNumero(authorization);
+        fijarSaldo(numeroCuenta, "100.00");
+
+        // "test-internal-api-key-anterior" esta configurada como clave previa
+        // (internal.api-keys.ms-transacciones.previous) para simular la
+        // ventana de rotacion dual-key.
+        mockMvc.perform(post("/internal/account/" + numeroCuenta + "/debit")
+                .header("Authorization", authorization)
+                .header("X-Internal-Api-Key", "test-internal-api-key-anterior")
+                .header("Idempotency-Key", "integration-key-anterior:DEBITO")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(amountRequestBody("40.00")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void getAccount_noExigeApiKeyInterna() throws Exception {
         String authorization = tokenPara("usuario1@example.com", 1L);
         String numeroCuenta = crearCuentaYObtenerNumero(authorization);
