@@ -35,8 +35,8 @@ public class InternalApiKeyFilter extends OncePerRequestFilter{
             if(receiveApiKey == null || !MessageDigest.isEqual(receiveApiKey.getBytes(), apiKey.getBytes())){
 
                 response.setStatus(401);
-                response.getWriter().write("{\"message\":\"API key interna inválida o ausente\"}");
                 response.setContentType("application/json");
+                response.getWriter().write("{\"message\":\"API key interna inválida o ausente\"}");
 
                 return;
 

@@ -95,4 +95,5 @@ jobs:
             -p 8083:8080 \
             --restart unless-stopped \
             -e JWT_SECRET="${{ secrets.JWT_SECRET }}" \
+            -e INTERNAL_API_KEY_MS_TRANSACCIONES="${{ secrets.INTERNAL_API_KEY_MS_TRANSACCIONES }}" \
             ms-transacciones:latest
