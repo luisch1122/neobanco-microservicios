@@ -21,10 +21,12 @@ tags:
     description: Creación, consulta y cambio de estado de cuentas del usuario autenticado
   - name: Interno
     description: >
-      Endpoints de débito/crédito usados únicamente por ms-transacciones
-      para ejecutar transferencias (saga). Bloqueados en el API Gateway
-      (Nginx) para cualquier acceso externo; solo accesibles dentro de
-      la red interna de vm-backend.
+      Endpoints de débito/crédito/verificación usados únicamente por
+      ms-transacciones para ejecutar transferencias (saga) y resolver
+      operaciones ambiguas/conciliación distribuida. Bloqueados en el
+      API Gateway (Nginx) para cualquier acceso externo, solo accesibles
+      dentro de la red interna de vm-backend, y protegidos además por
+      una API key interna (`internalApiKeyAuth`) exigida junto al JWT.
 
 paths:
   /account:
@@ -219,10 +221,13 @@ paths:
         autenticado (el emisor de la transferencia) y que no esté
         BLOQUEADA/INACTIVA. Requiere fondos suficientes. Invocado
         únicamente por ms-transacciones durante el paso de débito del
-        saga de transferencia; bloqueado externamente en el Gateway.
+        saga de transferencia; bloqueado externamente en el Gateway y
+        protegido además por una API key interna (ver
+        `internalApiKeyAuth`), exigida solo en rutas `/internal/**`.
       operationId: debitAccount
       security:
         - bearerAuth: []
+          internalApiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/NumeroCuenta'
       requestBody:
@@ -249,7 +254,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
         '401':
-          description: Token JWT ausente, inválido o expirado
+          description: >
+            Token JWT ausente/inválido/expirado, o cabecera
+            `X-Internal-Api-Key` ausente/incorrecta
           content:
             application/json:
               schema:
@@ -290,11 +297,17 @@ paths:
         operación de compensación tras un fallo). No valida ownership,
         ya que el receptor de una transferencia puede ser un usuario
         distinto al autenticado; solo valida que la cuenta no esté
-        BLOQUEADA/INACTIVA. Invocado únicamente por ms-transacciones;
-        bloqueado externamente en el Gateway.
+        BLOQUEADA/INACTIVA. Exige además que exista previamente un
+        movimiento de débito con el mismo prefijo de Idempotency-Key
+        (`<prefijo>:DEBITO`); de lo contrario rechaza con 403, para
+        evitar que se acredite saldo sin un débito real asociado.
+        Invocado únicamente por ms-transacciones; bloqueado externamente
+        en el Gateway y protegido además por una API key interna (ver
+        `internalApiKeyAuth`), exigida solo en rutas `/internal/**`.
       operationId: creditAccount
       security:
         - bearerAuth: []
+          internalApiKeyAuth: []
       parameters:
         - $ref: '#/components/parameters/NumeroCuenta'
       requestBody:
@@ -321,13 +334,17 @@ paths:
               schema:
                 $ref: '#/components/schemas/ValidationErrorResponse'
         '401':
-          description: Token JWT ausente, inválido o expirado
+          description: >
+            Token JWT ausente/inválido/expirado, o cabecera
+            `X-Internal-Api-Key` ausente/incorrecta
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: La cuenta está BLOQUEADA/INACTIVA
+          description: >
+            La cuenta está BLOQUEADA/INACTIVA, o no existe un débito
+            previo asociado a la misma Idempotency-Key (ver descripción)
           content:
             application/json:
               schema:
@@ -338,6 +355,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  /internal/account/movement/{idempotencyKey}:
+    get:
+      tags: [Interno]
+      summary: Verificar si un movimiento fue aplicado (uso interno)
+      description: >
+        Devuelve el movimiento (débito/crédito/compensación) asociado a
+        una Idempotency-Key, si existe. Usado por ms-transacciones para
+        resolver operaciones ambiguas (p. ej. tras un timeout al llamar
+        debit/credit, para confirmar si realmente se aplicó) y por el
+        job de conciliación distribuida que reintenta esta verificación
+        periódicamente sobre transacciones en estado
+        `PENDIENTE_VERIFICACION` o `FALLO_CRITICO_SIN_COMPENSAR`.
+        Invocado únicamente por ms-transacciones; bloqueado externamente
+        en el Gateway y protegido además por una API key interna.
+      operationId: getAccountMovement
+      security:
+        - bearerAuth: []
+          internalApiKeyAuth: []
+      parameters:
+        - name: idempotencyKey
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "key-1:DEBITO"
+      responses:
+        '200':
+          description: El movimiento existe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountMovement'
+        '401':
+          description: >
+            Token JWT ausente/inválido/expirado, o cabecera
+            `X-Internal-Api-Key` ausente/incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: No existe ningún movimiento con esa Idempotency-Key (sin cuerpo en la respuesta)
 
 components:
   parameters:
@@ -425,6 +485,37 @@ components:
           nullable: true
           example: "2026-08-28T10:15:30"
 
+    AccountMovement:
+      type: object
+      description: >
+        Registro de un movimiento (débito/crédito/compensación) aplicado
+        sobre una cuenta, identificado de forma única por su
+        Idempotency-Key. Usado para replay-protection y para resolver
+        operaciones ambiguas/conciliación desde ms-transacciones.
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        idempotencyKey:
+          type: string
+          example: "key-1:DEBITO"
+        cuenta:
+          type: string
+          example: "0010########"
+        tipo:
+          type: string
+          enum: [DEBITO, CREDITO, COMPENSACION]
+          example: "DEBITO"
+        monto:
+          type: number
+          format: double
+          example: 50.00
+        creadoEn:
+          type: string
+          format: date-time
+          example: "2026-10-19T09:00:00"
+
     ValidationErrorResponse:
       type: object
       description: Mapa de errores de validación, clave = nombre del campo, valor = mensaje
@@ -458,6 +549,15 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    internalApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Internal-Api-Key
+      description: >
+        Clave compartida que identifica a ms-transacciones como emisor
+        autorizado de llamadas internas. Exigida únicamente en las
+        rutas bajo `/internal/**` (segunda capa de defensa, además del
+        bloqueo de red en el API Gateway y de la validación del JWT).
 
 security:
   - bearerAuth: []

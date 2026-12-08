@@ -16,6 +16,8 @@ Un registro corto que explica una decisión de arquitectura: el contexto que la 
 | [0004](0004-common-security-modulo-independiente.md) | `common-security` como módulo Maven independiente (no monorepo) | Aceptada |
 | [0005](0005-identificacion-usuario-entre-servicios.md) | Identificación del usuario entre microservicios mediante email (sin FK cruzada) | Aceptada |
 | [0006](0006-area-administrativa-pendiente.md) | Gestión administrativa de cuentas (desbloqueo) diferida — pendiente de diseño | Propuesta |
+| [0007](0007-recuperacion-operaciones-ambiguas-conciliacion.md) | Recuperación de operaciones ambiguas y conciliación distribuida | Aceptada |
+| [0008](0008-api-key-comunicacion-interna.md) | API key compartida para comunicación interna entre servicios | Aceptada |
 
 ## Formato de un ADR nuevo
 
