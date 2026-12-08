@@ -61,6 +61,8 @@ class AccountIntegrationTest {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
+    private static final String INTERNAL_API_KEY = "test-internal-api-key";
+
     private String tokenPara(String email, Long userId) {
         SecretKey secretKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecret));
         Map<String, Object> claims = new HashMap<>();
@@ -278,6 +280,7 @@ class AccountIntegrationTest {
 
         mockMvc.perform(post("/internal/account/" + numeroCuenta + "/debit")
                 .header("Authorization", authorization)
+                .header("X-Internal-Api-Key", INTERNAL_API_KEY)
             .header("Idempotency-Key", "integration-debit:DEBITO")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(amountRequestBody("40.00")))
@@ -292,6 +295,7 @@ class AccountIntegrationTest {
 
         mockMvc.perform(post("/internal/account/" + numeroCuenta + "/debit")
                 .header("Authorization", authorization)
+                .header("X-Internal-Api-Key", INTERNAL_API_KEY)
             .header("Idempotency-Key", "integration-insufficient:DEBITO")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(amountRequestBody("10.00")))
@@ -306,6 +310,7 @@ class AccountIntegrationTest {
 
         mockMvc.perform(post("/internal/account/" + numeroCuenta + "/credit")
                 .header("Authorization", authorization)
+                .header("X-Internal-Api-Key", INTERNAL_API_KEY)
             .header("Idempotency-Key", "integration-credit:CREDITO")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(amountRequestBody("25.00")))
@@ -320,9 +325,55 @@ class AccountIntegrationTest {
 
         mockMvc.perform(post("/internal/account/" + numeroCuenta + "/credit")
                 .header("Authorization", authorization)
+                .header("X-Internal-Api-Key", INTERNAL_API_KEY)
                 .header("Idempotency-Key", "integration-orphan:CREDITO")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(amountRequestBody("25.00")))
                 .andExpect(status().isForbidden());
     }
+
+    // ---------------------------------------------------------------
+    // InternalApiKeyFilter: X-Internal-Api-Key en rutas /internal/**
+    // ---------------------------------------------------------------
+
+    @Test
+    void debit_sinApiKeyInterna_devuelve401() throws Exception {
+        String authorization = tokenPara("usuario1@example.com", 1L);
+        String numeroCuenta = crearCuentaYObtenerNumero(authorization);
+        fijarSaldo(numeroCuenta, "100.00");
+
+        mockMvc.perform(post("/internal/account/" + numeroCuenta + "/debit")
+                .header("Authorization", authorization)
+                .header("Idempotency-Key", "integration-sin-key:DEBITO")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(amountRequestBody("40.00")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void debit_conApiKeyInternaInvalida_devuelve401() throws Exception {
+        String authorization = tokenPara("usuario1@example.com", 1L);
+        String numeroCuenta = crearCuentaYObtenerNumero(authorization);
+        fijarSaldo(numeroCuenta, "100.00");
+
+        mockMvc.perform(post("/internal/account/" + numeroCuenta + "/debit")
+                .header("Authorization", authorization)
+                .header("X-Internal-Api-Key", "clave-incorrecta")
+                .header("Idempotency-Key", "integration-key-invalida:DEBITO")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(amountRequestBody("40.00")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getAccount_noExigeApiKeyInterna() throws Exception {
+        String authorization = tokenPara("usuario1@example.com", 1L);
+        String numeroCuenta = crearCuentaYObtenerNumero(authorization);
+
+        // Rutas publicas (no "/internal/**") no deben exigir X-Internal-Api-Key.
+        mockMvc.perform(get("/account/" + numeroCuenta)
+                .header("Authorization", authorization))
+                .andExpect(status().isOk());
+    }
 }
+

@@ -27,9 +27,11 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.banco.ms_transacciones.client.AccountClient;
+import com.banco.ms_transacciones.client.MovementStatus;
 import com.banco.ms_transacciones.dto.TransactionRequest;
 import com.banco.ms_transacciones.model.Transaction;
 import com.banco.ms_transacciones.model.Transaction.EstadoTransaccion;
+import com.banco.ms_transacciones.model.Transaction.PasoSaga;
 import com.banco.ms_transacciones.repository.TransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -105,11 +107,51 @@ class TransactionServiceImplTest {
         when(transactionRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
         doThrow(new ResourceAccessException("timeout"))
                 .when(accountClient).debit(eq("001"), any(BigDecimal.class), eq(AUTH), eq("key-1:DEBITO"));
+        // El error es ambiguo (sin respuesta HTTP): se verifica contra ms-cuentas
+        // y, al no existir el movimiento, se confirma que el débito no se aplicó.
+        when(accountClient.verifyMovement(eq("key-1:DEBITO"), eq(AUTH)))
+                .thenReturn(MovementStatus.NO_EXISTE);
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> transactionServiceImpl.transfer(requestDe("001", "002", "10.00"), AUTH));
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.getStatusCode());
+    }
+
+    // ---------------------------------------------------------------
+    // transfer - recuperacion de operaciones ambiguas (ADR-0007)
+    // ---------------------------------------------------------------
+
+    @Test
+    void transfer_conDebitoAmbiguoQueSiSeAplico_continuaLaSagaComoExito() {
+        when(transactionRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        doThrow(new ResourceAccessException("timeout"))
+                .when(accountClient).debit(eq("001"), any(BigDecimal.class), eq(AUTH), eq("key-1:DEBITO"));
+        // La verificacion confirma que el debito si se aplico: la saga continua con normalidad.
+        when(accountClient.verifyMovement(eq("key-1:DEBITO"), eq(AUTH)))
+                .thenReturn(MovementStatus.EXISTE);
+        doNothing().when(accountClient).credit(eq("002"), any(BigDecimal.class), eq(AUTH), eq("key-1:CREDITO"));
+
+        Transaction resultado = transactionServiceImpl.transfer(requestDe("001", "002", "10.00"), AUTH);
+
+        assertEquals(EstadoTransaccion.COMPLETADA, resultado.getEstado());
+        verify(accountClient, never()).credit(eq("001"), any(BigDecimal.class), eq(AUTH), eq("key-1:COMPENSACION"));
+    }
+
+    @Test
+    void transfer_conDebitoAmbiguoNoVerificable_quedaPendienteDeVerificacion() {
+        when(transactionRepository.findByIdempotencyKey("key-1")).thenReturn(Optional.empty());
+        doThrow(new ResourceAccessException("timeout"))
+                .when(accountClient).debit(eq("001"), any(BigDecimal.class), eq(AUTH), eq("key-1:DEBITO"));
+        // Tampoco la verificacion resuelve la ambiguedad: queda para que la conciliacion la resuelva.
+        when(accountClient.verifyMovement(eq("key-1:DEBITO"), eq(AUTH)))
+                .thenReturn(MovementStatus.DESCONOCIDO);
+
+        Transaction resultado = transactionServiceImpl.transfer(requestDe("001", "002", "10.00"), AUTH);
+
+        assertEquals(EstadoTransaccion.PENDIENTE_VERIFICACION, resultado.getEstado());
+        assertEquals(PasoSaga.DEBITO_ORIGEN, resultado.getPasoPendiente());
+        verify(accountClient, never()).credit(anyString(), any(BigDecimal.class), anyString(), anyString());
     }
 
     // ---------------------------------------------------------------
@@ -141,6 +183,9 @@ class TransactionServiceImplTest {
                 .when(accountClient).credit(eq("002"), any(BigDecimal.class), eq(AUTH), eq("key-1:CREDITO"));
         doThrow(new ResourceAccessException("ms-cuentas no disponible"))
                 .when(accountClient).credit(eq("001"), any(BigDecimal.class), eq(AUTH), eq("key-1:COMPENSACION"));
+        // La compensacion tambien es ambigua: se verifica y se confirma que no se aplico.
+        when(accountClient.verifyMovement(eq("key-1:COMPENSACION"), eq(AUTH)))
+                .thenReturn(MovementStatus.NO_EXISTE);
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> transactionServiceImpl.transfer(requestDe("001", "002", "10.00"), AUTH));
