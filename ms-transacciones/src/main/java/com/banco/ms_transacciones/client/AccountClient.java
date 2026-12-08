@@ -15,8 +15,13 @@ public class AccountClient {
 
     private final RestClient restClient;
 
-    public AccountClient(@Value("${ms-cuentas.base-url}") String baseUrl){
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    public AccountClient(
+        @Value("${ms-cuentas.base-url}") String baseUrl,
+        @Value("${internal.api-key}") String internalApiKey){
+        this.restClient = RestClient.builder()
+            .baseUrl(baseUrl)
+            .defaultHeader("X-Internal-Api-Key", internalApiKey)
+            .build();
     }
 
     public void debit(String numeroCuenta, BigDecimal amont, String auth, String idempotencyKey) {

@@ -29,6 +29,9 @@ public class SecurityConfig {
     @Value("${jwt.secret}")
     private String jwtSecret;
 
+    @Value("${internal.api-keys.ms-transacciones}")
+    private String internalApiKey;
+
     public SecurityConfig(AuthenticationConfiguration authenticationConfiguration){
         this.authenticationConfiguration = authenticationConfiguration;
     }
@@ -49,6 +52,7 @@ public class SecurityConfig {
         return http.authorizeHttpRequests(authz -> authz
             .anyRequest().authenticated())
             .cors(cors -> cors.configurationSource(configurationSource()))
+            .addFilterBefore(new InternalApiKeyFilter(internalApiKey),  JwtValidationFilter.class)
             .addFilter(new JwtValidationFilter(authenticationManager(), jwtSecretKey()))
             .csrf(config -> config.disable())
             .sessionManagement(management -> management.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
