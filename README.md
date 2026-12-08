@@ -347,7 +347,8 @@ El microservicio `ms-cuentas` ya cuenta con un flujo funcional de:
 - Débito y crédito internos (`POST /internal/account/{numeroCuenta}/debit` y `/credit`), separados en un controller propio (`InternalAccountController`) y bloqueados a nivel de Nginx para que solo sean alcanzables desde la red interna (consumidos por `ms-transacciones`, no por el frontend).
 - Reglas de negocio: una cuenta `BLOQUEADA` no puede cambiar de estado en ninguna dirección sin intervención administrativa (ver ADR-0006), y ni `BLOQUEADA` ni `INACTIVA` permiten operaciones de débito/crédito.
 - Seguridad compartida con `ms-auth-users` mediante `common-security` (mismo secreto JWT, mismo filtro de validación).
-- Cobertura de pruebas unitarias (Mockito) y de integración (MockMvc + H2 + JWT real) sobre las reglas de ownership, estado y saldo.
+- Segunda capa de autenticación para las rutas `/internal/**` mediante una API key compartida (`X-Internal-Api-Key`, validada en `InternalApiKeyFilter`), independiente del JWT y exclusiva para llamadas de servicio a servicio (ver ADR-0008).
+- Cobertura de pruebas unitarias (Mockito) y de integración (MockMvc + H2 + JWT real) sobre las reglas de ownership, estado, saldo y la validación de la API key interna.
 - Contrato OpenAPI documentado (`ms-cuentas/openapi.yaml`).
 - Pipeline de CI/CD (`.github/workflows/deploy-cuentas.yml`) con el mismo patrón seguro de `ms-auth-users`.
 
@@ -356,8 +357,10 @@ El microservicio `ms-transacciones` ya cuenta con un flujo funcional de:
 - Transferencias entre cuentas (`POST /transactions/transfer`) implementadas como un patrón Saga: débito en la cuenta de origen vía `ms-cuentas`, crédito en la cuenta de destino y, si el crédito falla, compensación automática acreditando de vuelta al origen. Estados posibles: `PENDIENTE`, `COMPLETADA`, `FALLIDA`, `REVERTIDA` y `FALLO_CRITICO_SIN_COMPENSAR` (cuando ni el crédito ni la compensación tienen éxito, requiere intervención manual).
 - Idempotencia por `idempotencyKey`: reenviar la misma clave devuelve la transacción ya creada sin repetir las llamadas a `ms-cuentas`.
 - Ownership delegado por completo a `ms-cuentas`: en lugar de duplicar la lógica de "¿esta cuenta es del usuario autenticado?", `ms-transacciones` reenvía el mismo JWT a los endpoints de `ms-cuentas` y propaga el 403/404 que este devuelve.
+- Recuperación de operaciones ambiguas y conciliación distribuida (ver ADR-0007): si una llamada a `ms-cuentas` falla sin respuesta HTTP explícita (timeout, conexión rechazada), se verifica en línea contra `ms-cuentas` (`GET /internal/account/movement/{idempotencyKey}`) si la operación sí se aplicó, antes de decidir entre éxito, fallo definitivo o el estado `PENDIENTE_VERIFICACION`. Un job programado (`ReconciliationService`) reintenta de forma acotada (`intentosConciliacion`, máximo 5) las transacciones que quedaron pendientes.
+- Llamadas internas a `ms-cuentas` autenticadas con una API key compartida (`X-Internal-Api-Key`, enviada automáticamente por `AccountClient`), como segunda capa de seguridad junto al JWT (ver ADR-0008).
 - Listado (`GET /transactions/account/{numeroCuenta}`) y detalle (`GET /transactions/{id}`, con *fallback* de validación entre cuenta destino y origen) de transacciones.
-- Cobertura de pruebas unitarias (Mockito, incluyendo los casos de compensación exitosa/fallida) y de integración (MockMvc + H2 + JWT real, con `AccountClient` mockeado para no depender de `ms-cuentas` real).
+- Cobertura de pruebas unitarias (Mockito, incluyendo los casos de compensación exitosa/fallida y de recuperación de operaciones ambiguas) y de integración (MockMvc + H2 + JWT real, con `AccountClient` mockeado para no depender de `ms-cuentas` real).
 - Contrato OpenAPI documentado (`ms-transacciones/openapi.yaml`).
 - Pipeline de CI/CD (`.github/workflows/deploy-transaction.yml`) con el mismo patrón seguro de `ms-auth-users`/`ms-cuentas`, y ruta propia en el API Gateway (`/api/transacciones/` → puerto 8083).
 

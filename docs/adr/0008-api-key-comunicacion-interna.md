@@ -30,5 +30,5 @@ El resultado es un esquema de tres capas independientes para `/internal/**`: Ngi
 
 **Negativas / costos aceptados:**
 - Un secreto adicional que gestionar y rotar (junto a `JWT_SECRET`), sin soporte todavía para mantener dos keys vigentes simultáneamente durante una rotación (a diferencia de lo documentado como recomendación de diseño; de implementarse, requeriría una segunda propiedad tipo `internal.api-keys.ms-transacciones.previous`).
-- No hay tests automatizados todavía para `InternalApiKeyFilter` ni para la cabecera enviada por `AccountClient`.
+- `InternalApiKeyFilter` ya cuenta con tests de integración en `AccountIntegrationTest` (`ms-cuentas`): rechazo con 401 sin cabecera, rechazo con 401 con clave incorrecta, y confirmación de que las rutas públicas (fuera de `/internal/**`) no exigen la cabecera. Sigue pendiente un test unitario dedicado para `AccountClient` que confirme explícitamente que la cabecera se envía en cada llamada saliente desde `ms-transacciones`.
 - La cabecera `X-Internal-Api-Key` aún no está protegida ante fuga por logs de acceso u otras herramientas de observabilidad — no se ha auditado explícitamente que ningún log imprima cabeceras completas de request.
