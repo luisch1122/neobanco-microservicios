@@ -21,6 +21,16 @@ servers:
 tags:
   - name: Transacciones
     description: Transferencias entre cuentas, listado y detalle
+  - name: Conciliación
+    description: >
+      Recuperación de operaciones ambiguas y conciliación distribuida
+      (ver ADR-0007 y ADR-0008). Pensado para ser invocado por un
+      sistema interno de conciliación, no por un usuario cliente ni por
+      un "admin" dentro del mismo sistema de banca — en un banco real
+      estas operaciones las ejecuta infraestructura separada (un job,
+      un sistema de back-office), nunca una cuenta de usuario con un
+      rol elevado. Hoy el endpoint manual solo exige un JWT válido
+      genérico; falta restringirlo a esa identidad de sistema.
 
 paths:
   /transactions/transfer:
@@ -56,8 +66,9 @@ paths:
           description: >
             Transferencia procesada. El campo `estado` indica el
             resultado real de la operación: la respuesta HTTP es 201
-            incluso si la transacción terminó en REVERTIDA (revisar el
-            cuerpo para el resultado efectivo).
+            incluso si la transacción terminó en REVERTIDA o quedó
+            PENDIENTE_VERIFICACION (revisar el cuerpo para el resultado
+            efectivo).
           content:
             application/json:
               schema:
@@ -74,6 +85,8 @@ paths:
                     estado: "COMPLETADA"
                     tipo: "TRANSFERENCIA"
                     motivoFallo: null
+                    pasoPendiente: null
+                    intentosConciliacion: 0
                     creadoEn: "2026-10-19T09:00:00"
                     actualizadoEn: "2026-10-19T09:00:00"
                 idempotente:
@@ -87,6 +100,26 @@ paths:
                     estado: "COMPLETADA"
                     tipo: "TRANSFERENCIA"
                     motivoFallo: null
+                    pasoPendiente: null
+                    intentosConciliacion: 0
+                    creadoEn: "2026-10-19T09:00:00"
+                    actualizadoEn: "2026-10-19T09:00:00"
+                pendienteVerificacion:
+                  summary: >
+                    Error ambiguo (timeout/conexión) al llamar a
+                    ms-cuentas: no se sabe aún si la operación se aplicó,
+                    la conciliación la resolverá en segundo plano.
+                  value:
+                    id: 11
+                    idempotencyKey: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                    cuentaOrigen: "0010########"
+                    cuentaDestino: "0010########"
+                    monto: 50.00
+                    estado: "PENDIENTE_VERIFICACION"
+                    tipo: "TRANSFERENCIA"
+                    motivoFallo: "No fue posible conectar con el servicio de cuentas"
+                    pasoPendiente: "DEBITO_ORIGEN"
+                    intentosConciliacion: 0
                     creadoEn: "2026-10-19T09:00:00"
                     actualizadoEn: "2026-10-19T09:00:00"
           links: {}
@@ -145,10 +178,18 @@ paths:
         '503':
           description: >
             No fue posible conectar con ms-cuentas (timeout, servicio
-            caído, DNS, etc.) durante el débito o el crédito. Si ocurre
-            durante el crédito y la compensación también falla por la
-            misma causa, la transacción queda en estado
-            FALLO_CRITICO_SIN_COMPENSAR (requiere intervención manual).
+            caído, DNS, etc.) durante el débito, el crédito o la
+            compensación. Antes de responder, el servicio verifica en
+            línea contra ms-cuentas (GET
+            /internal/account/movement/{idempotencyKey}) si la
+            operación realmente se aplicó pese al error de conexión
+            (ver ADR-0007): si la verificación confirma que no se
+            aplicó, se responde 503 y la transacción queda FALLIDA (o
+            FALLO_CRITICO_SIN_COMPENSAR si era la compensación); si la
+            verificación tampoco resuelve la ambigüedad, el cuerpo de la
+            respuesta 201 trae `estado: PENDIENTE_VERIFICACION` en vez
+            de este 503, y un proceso de conciliación en segundo plano
+            la resuelve más tarde.
           content:
             application/json:
               schema:
@@ -251,6 +292,49 @@ paths:
                     error: "Not Found"
                     path: "/transactions/999999"
 
+  /transactions/reconciliation/run:
+    post:
+      tags: [Conciliación]
+      summary: Disparar manualmente la conciliación de transacciones pendientes
+      description: >
+        Recorre las transacciones en estado PENDIENTE_VERIFICACION o
+        FALLO_CRITICO_SIN_COMPENSAR y reintenta resolverlas verificando
+        contra ms-cuentas (ver ADR-0007). El mismo proceso corre
+        automáticamente de forma programada
+        (`reconciliacion.intervalo-ms`, cada 2 horas por defecto); este
+        endpoint permite dispararlo bajo demanda (ej. tras un incidente
+        de red resuelto). Cada transacción pendiente tiene un tope de
+        reintentos (`intentosConciliacion`, máximo 5); superado ese
+        tope, la transacción no se vuelve a tocar automáticamente y
+        requiere revisión manual.
+
+        **Pendiente de seguridad**: hoy solo exige un JWT válido
+        genérico, igual que el resto de endpoints del servicio. Por
+        diseño debería restringirse a una identidad de sistema interno
+        de conciliación (no una cuenta de usuario ni un "admin" dentro
+        del mismo sistema de banca de cara al cliente), de forma
+        análoga a la API key interna de ADR-0008. Aún no implementado.
+      operationId: runReconciliation
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Conciliación ejecutada (de forma síncrona) para el lote de transacciones pendientes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Conciliación ejecutada"
+        '401':
+          description: Token JWT ausente, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
 components:
   parameters:
     NumeroCuenta:
@@ -309,7 +393,7 @@ components:
           example: 50.00
         estado:
           type: string
-          enum: [PENDIENTE, COMPLETADA, FALLIDA, REVERTIDA, FALLO_CRITICO_SIN_COMPENSAR]
+          enum: [PENDIENTE, COMPLETADA, FALLIDA, REVERTIDA, FALLO_CRITICO_SIN_COMPENSAR, PENDIENTE_VERIFICACION]
           description: >
             PENDIENTE: estado transitorio justo antes de llamar a
             ms-cuentas (no debería observarse en la respuesta final).
@@ -320,7 +404,11 @@ components:
             FALLO_CRITICO_SIN_COMPENSAR: el débito tuvo éxito, el
             crédito falló, y la compensación también falló; requiere
             intervención manual porque el dinero quedó debitado sin
-            acreditar en ningún lado.
+            acreditar en ningún lado. PENDIENTE_VERIFICACION (ver
+            ADR-0007): un error de conexión (no una respuesta HTTP
+            explícita) impidió confirmar si el paso indicado en
+            `pasoPendiente` se aplicó; la conciliación en segundo plano
+            la resolverá hacia uno de los estados anteriores.
           example: "COMPLETADA"
         tipo:
           type: string
@@ -331,6 +419,23 @@ components:
           nullable: true
           description: Mensaje de error de ms-cuentas o de conexión, presente solo si estado distinto de COMPLETADA.
           example: null
+        pasoPendiente:
+          type: string
+          nullable: true
+          enum: [DEBITO_ORIGEN, CREDITO_DESTINO, COMPENSACION_ORIGEN]
+          description: >
+            Paso del saga que quedó ambiguo y que la conciliación debe
+            resolver. Solo tiene valor cuando `estado` es
+            PENDIENTE_VERIFICACION o FALLO_CRITICO_SIN_COMPENSAR; en
+            cualquier otro estado es null.
+          example: null
+        intentosConciliacion:
+          type: integer
+          description: >
+            Número de veces que el proceso de conciliación (programado o
+            manual) ha intentado resolver esta transacción. Tope de 5:
+            superado ese número, deja de reintentarse automáticamente.
+          example: 0
         creadoEn:
           type: string
           format: date-time

@@ -313,6 +313,8 @@ Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones RE
 - [x] Añadir pruebas unitarias y de integración de `ms-transacciones` (perfil H2 en memoria, `AccountClient` mockeado).
 - [x] Automatizar build, pruebas y despliegue de `ms-transacciones` con GitHub Actions (`.github/workflows/deploy-transaction.yml`), y añadir su ruta al API Gateway (`gateway/nginx/neobanco.conf`).
 - [x] Definir el contrato REST de `ms-transacciones` con OpenAPI (`ms-transacciones/openapi.yaml`).
+- [x] Proteger la comunicación interna `ms-transacciones` → `ms-cuentas` con API key (`X-Internal-Api-Key`), con soporte de rotación sin downtime (clave actual + anterior) — ver [ADR-0008](docs/adr/0008-api-key-comunicacion-interna.md).
+- [x] Implementar recuperación de operaciones ambiguas y conciliación en `ms-transacciones` (verificación en línea ante errores de red sin respuesta HTTP, estado `PENDIENTE_VERIFICACION`, endpoint `POST /transactions/reconciliation/run`) — ver [ADR-0007](docs/adr/0007-recuperacion-operaciones-ambiguas-conciliacion.md).
 - [ ] Crear los proyectos base del resto de microservicios (`ms-notificaciones`, `ms-auditoria` pendientes).
 - [ ] Diseñar la gestión administrativa de cuentas (desbloqueo, back-office) — ver [ADR-0006](docs/adr/0006-area-administrativa-pendiente.md), diferido hasta definir roles/autorización administrativa.
 - [ ] Añadir Redis para idempotencia.
