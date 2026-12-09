@@ -298,6 +298,7 @@ Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones RE
 - [x] Automatizar build y pruebas del frontend con GitHub Actions (`.github/workflows/deploy-frontend.yml`).
 - [x] Configurar Nginx en `vm-gateway` como reverse proxy y servidor de estáticos (`gateway/nginx/neobanco.conf`).
 - [x] Desplegar el frontend en `vm-gateway` vía SSH/SCP desde el runner de `vm-backend` (job `deploy-to-gateway`).
+- [ ] **Rehacer el frontend Angular desde cero** (el anterior fue una primera iteración rápida para demostrar el backend; ahora se reconstruye integrando `ms-auth-users`, `ms-cuentas` y `ms-transacciones` por completo — auth, perfil, cuentas, transferencias, historial — con el mismo esquema de trabajo que el backend: desarrollo propio con revisión).
 - [x] Externalizar `SECRET_KEY` del JWT (`TokenJwtConfig`) a variable de entorno (`jwt.secret` / secreto `JWT_SECRET` en GitHub Actions).
 - [x] Extraer una librería compartida de validación de JWT (`common-security`) para los microservicios consumidores (ver [ADR-0004](docs/adr/0004-common-security-modulo-independiente.md)), publicada en GitHub Packages.
 - [x] Crear el proyecto base de `ms-cuentas` (Java 25, Spring Boot 4, `common-security` como dependencia).
@@ -368,15 +369,7 @@ El microservicio `ms-transacciones` ya cuenta con un flujo funcional de:
 
 El repositorio ya es público; los workflows de CI/CD fueron ajustados para que los jobs de verificación (`test-and-verify`) corran en `ubuntu-latest` en lugar de `self-hosted`, evitando exponer las VMs a ejecución de código de Pull Requests externos.
 
-El frontend Angular (`frontend/`) ya cuenta con:
-
-- Proyecto base en Angular 22 con Angular Material (tema M3) y animaciones.
-- Formularios reactivos de registro y login, con manejo de errores de validación devueltos por el backend.
-- Servicio de autenticación (`AuthService`) basado en signals, con persistencia de token/email en `localStorage`.
-- Interceptor HTTP que adjunta el JWT a las peticiones salientes (excluyendo `/auth/register` y `/auth/login`) y guard de rutas que protege vistas autenticadas.
-- Flujo completo validado manualmente en `ng serve` contra el backend real de `ms-auth-users` (registro, login y acceso a una vista protegida).
-- Sección de perfil (`/profile`) para actualizar nombre/email y cambiar la contraseña, consumiendo `GET/PUT /auth/me` y `PUT /auth/me/password`.
-- Pipeline de CI/CD (`.github/workflows/deploy-frontend.yml`) que instala dependencias, corre pruebas unitarias y verifica el build en cada Pull Request, y despliega el build de producción a `vm-gateway` vía SSH/SCP al hacer merge a `main`.
+El frontend Angular (`frontend/`) tuvo una primera iteración (Angular 22 + Angular Material, registro/login/perfil contra `ms-auth-users`, con su propio pipeline de CI/CD) pensada como demostrador rápido mientras avanzaba el backend. **Esa versión se está rehaciendo desde cero**: con el backend ya cubriendo auth, cuentas y transferencias, el frontend se reconstruye integrando los tres microservicios por completo (auth, perfil, cuentas, transferencias, historial), siguiendo el mismo esquema de trabajo que el backend (desarrollo del usuario, revisión de Copilot). Mientras tanto, `vm-gateway` sigue sirviendo la versión anterior.
 
 `vm-gateway` cuenta con Nginx configurado (`gateway/nginx/neobanco.conf`) como reverse proxy hacia `ms-auth-users` (`/api/` → `vm-backend:8081`) y servidor de los archivos estáticos del frontend.
 
