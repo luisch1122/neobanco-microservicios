@@ -64,6 +64,13 @@ flowchart TB
 | Redis | Control de idempotencia para evitar operaciones duplicadas | Caché / claves de idempotencia |
 | RabbitMQ | Transporte de eventos asíncronos entre servicios | Colas y mensajes |
 
+> **Nota**: el diagrama anterior es la arquitectura **objetivo/planeada** del
+> portafolio completo (incluye `ms-notificaciones`, `ms-auditoria`, Redis y
+> RabbitMQ, aún no implementados). Para diagramas **de lo que ya existe hoy**
+> (clases y secuencias reales de cada microservicio, más un diagrama de
+> arquitectura solo con los componentes desplegados), ver
+> [`docs/diagramas/`](docs/diagramas/arquitectura-general.md).
+
 ## Flujo general
 
 1. El usuario interactúa con la aplicación Angular.
