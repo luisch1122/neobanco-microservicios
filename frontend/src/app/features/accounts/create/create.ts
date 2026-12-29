@@ -6,6 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AccountService } from '../account.service';
 import { extractErrorMessage } from '../../../shared/utils/api-error.util';
@@ -18,6 +19,7 @@ import { extractErrorMessage } from '../../../shared/utils/api-error.util';
     MatSelectModule,
     MatInputModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule,
   ],
   selector: 'app-create',
@@ -31,6 +33,8 @@ export class Create {
 
   readonly saving = signal(false);
   readonly errorMessage = signal<string | null>(null);
+
+  readonly monedas = ['USD', 'VES', 'EUR'];
 
   readonly form = this.fb.nonNullable.group({
     tipoCuenta: ['AHORRO' as 'AHORRO' | 'CORRIENTE', [Validators.required]],
