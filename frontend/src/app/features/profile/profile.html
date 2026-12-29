@@ -1,37 +1,58 @@
 <section class="profile-page">
-  <h1>Mi perfil</h1>
-
   @if (loading()) {
-    <mat-spinner diameter="32" />
+    <div class="state-panel">
+      <mat-spinner diameter="32" />
+    </div>
   } @else if (loadError()) {
-    <p class="error-message">{{ loadError() }}</p>
+    <div class="state-panel">
+      <mat-icon class="state-icon error">error_outline</mat-icon>
+      <p class="error-message">{{ loadError() }}</p>
+    </div>
   } @else {
+    <div class="profile-header">
+      <div class="avatar">{{ initials() }}</div>
+      <div>
+        <h1>{{ profile()?.nombre }}</h1>
+        @if (profile(); as p) {
+          <p class="meta">
+            <span class="status-badge" [class]="'status-' + p.estado.toLowerCase()">{{ p.estado }}</span>
+            Miembro desde {{ p.creadoEn | date: 'mediumDate' }}
+          </p>
+        }
+      </div>
+    </div>
+
     <div class="profile-grid">
       <mat-card>
         <mat-card-header>
           <mat-card-title>Datos personales</mat-card-title>
+          <mat-card-subtitle>Actualiza tu nombre y correo</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="profile-form">
             <mat-form-field appearance="outline">
               <mat-label>Nombre</mat-label>
+              <mat-icon matPrefix>person</mat-icon>
               <input matInput formControlName="nombre" />
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>Email</mat-label>
+              <mat-icon matPrefix>mail</mat-icon>
               <input matInput type="email" formControlName="email" />
             </mat-form-field>
 
-            @if (profile(); as p) {
-              <p class="meta">Estado: {{ p.estado }} · Miembro desde {{ p.creadoEn | date: 'mediumDate' }}</p>
-            }
-
             @if (profileMessage()) {
-              <p class="success-message">{{ profileMessage() }}</p>
+              <p class="success-message">
+                <mat-icon inline>check_circle</mat-icon>
+                {{ profileMessage() }}
+              </p>
             }
             @if (profileError()) {
-              <p class="error-message">{{ profileError() }}</p>
+              <p class="error-message">
+                <mat-icon inline>error_outline</mat-icon>
+                {{ profileError() }}
+              </p>
             }
 
             <button mat-flat-button color="primary" type="submit" [disabled]="profileSaving()">
@@ -48,24 +69,45 @@
       <mat-card>
         <mat-card-header>
           <mat-card-title>Cambiar contraseña</mat-card-title>
+          <mat-card-subtitle>Usa al menos 8 caracteres</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="profile-form">
             <mat-form-field appearance="outline">
               <mat-label>Contraseña actual</mat-label>
+              <mat-icon matPrefix>lock</mat-icon>
               <input matInput type="password" formControlName="currentPassword" autocomplete="current-password" />
             </mat-form-field>
 
             <mat-form-field appearance="outline">
               <mat-label>Nueva contraseña</mat-label>
+              <mat-icon matPrefix>lock_reset</mat-icon>
               <input matInput type="password" formControlName="newPassword" autocomplete="new-password" />
+              @if (passwordForm.controls.newPassword.invalid && passwordForm.controls.newPassword.touched) {
+                <mat-error>Mínimo 8 caracteres</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Confirmar nueva contraseña</mat-label>
+              <mat-icon matPrefix>lock_reset</mat-icon>
+              <input matInput type="password" formControlName="confirmPassword" autocomplete="new-password" />
+              @if (passwordForm.errors?.['passwordMismatch'] && passwordForm.controls.confirmPassword.touched) {
+                <mat-error>Las contraseñas no coinciden</mat-error>
+              }
             </mat-form-field>
 
             @if (passwordMessage()) {
-              <p class="success-message">{{ passwordMessage() }}</p>
+              <p class="success-message">
+                <mat-icon inline>check_circle</mat-icon>
+                {{ passwordMessage() }}
+              </p>
             }
             @if (passwordError()) {
-              <p class="error-message">{{ passwordError() }}</p>
+              <p class="error-message">
+                <mat-icon inline>error_outline</mat-icon>
+                {{ passwordError() }}
+              </p>
             }
 
             <button mat-flat-button color="primary" type="submit" [disabled]="passwordSaving()">

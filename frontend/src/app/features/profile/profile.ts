@@ -1,14 +1,28 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserProfile } from '../../shared/models/user.model';
 import { extractErrorMessage } from '../../shared/utils/api-error.util';
+
+/** Valida que newPassword y confirmPassword coincidan. */
+function passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
+  const newPassword = control.get('newPassword')?.value;
+  const confirmPassword = control.get('confirmPassword')?.value;
+  return newPassword && confirmPassword && newPassword !== confirmPassword ? { passwordMismatch: true } : null;
+}
 
 @Component({
   imports: [
@@ -18,6 +32,7 @@ import { extractErrorMessage } from '../../shared/utils/api-error.util';
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule,
   ],
   selector: 'app-profile',
@@ -45,9 +60,24 @@ export class Profile implements OnInit {
     email: ['', [Validators.required, Validators.email]],
   });
 
-  readonly passwordForm = this.fb.nonNullable.group({
-    currentPassword: ['', [Validators.required]],
-    newPassword: ['', [Validators.required, Validators.minLength(8)]],
+  readonly passwordForm = this.fb.nonNullable.group(
+    {
+      currentPassword: ['', [Validators.required]],
+      newPassword: ['', [Validators.required, Validators.minLength(8)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    { validators: passwordsMatchValidator },
+  );
+
+  /** Iniciales para el avatar, a partir del nombre del usuario. */
+  readonly initials = computed(() => {
+    const nombre = this.profile()?.nombre ?? '';
+    return nombre
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
   });
 
   ngOnInit(): void {
@@ -97,7 +127,9 @@ export class Profile implements OnInit {
     this.passwordMessage.set(null);
     this.passwordError.set(null);
 
-    this.authService.updatePassword(this.passwordForm.getRawValue()).subscribe({
+    const { currentPassword, newPassword } = this.passwordForm.getRawValue();
+
+    this.authService.updatePassword({ currentPassword, newPassword }).subscribe({
       next: () => {
         this.passwordSaving.set(false);
         this.passwordMessage.set('Contraseña actualizada correctamente');
