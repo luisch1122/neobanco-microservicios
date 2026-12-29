@@ -1,8 +1,12 @@
 <section class="transactions-page">
-  <h1>Movimientos</h1>
+  <div class="page-header">
+    <h1>Movimientos</h1>
+    <p class="subtitle">Consulta el historial de transferencias de una cuenta</p>
+  </div>
 
   <mat-form-field appearance="outline" class="account-select">
     <mat-label>Cuenta</mat-label>
+    <mat-icon matPrefix>account_balance_wallet</mat-icon>
     <mat-select [value]="selectedAccount()" (selectionChange)="onAccountChange($event.value)">
       @for (account of ownAccounts(); track account.id) {
         <mat-option [value]="account.numeroCuenta">
@@ -13,18 +17,35 @@
   </mat-form-field>
 
   @if (loading()) {
-    <mat-spinner diameter="32" />
+    <div class="state-panel">
+      <mat-spinner diameter="32" />
+    </div>
   } @else if (errorMessage()) {
-    <p class="error-message">{{ errorMessage() }}</p>
+    <div class="state-panel">
+      <mat-icon class="state-icon error">error_outline</mat-icon>
+      <p class="error-message">{{ errorMessage() }}</p>
+    </div>
   } @else if (!selectedAccount()) {
-    <p>Selecciona una cuenta para ver sus movimientos.</p>
+    <div class="state-panel">
+      <mat-icon class="state-icon">receipt_long</mat-icon>
+      <p>Selecciona una cuenta para ver sus movimientos.</p>
+    </div>
   } @else if (transactions().length === 0) {
-    <p>Esta cuenta aún no tiene movimientos.</p>
+    <div class="state-panel">
+      <mat-icon class="state-icon">inbox</mat-icon>
+      <p>Esta cuenta aún no tiene movimientos.</p>
+    </div>
   } @else {
     <table mat-table [dataSource]="transactions()" class="transactions-table">
-      <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef>ID</th>
-        <td mat-cell *matCellDef="let tx">{{ tx.id }}</td>
+      <ng-container matColumnDef="direccion">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let tx">
+          @if (isOutgoing(tx)) {
+            <mat-icon class="direction-icon outgoing" title="Enviado">call_made</mat-icon>
+          } @else {
+            <mat-icon class="direction-icon incoming" title="Recibido">call_received</mat-icon>
+          }
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="cuentaOrigen">
@@ -42,8 +63,8 @@
         <td
           mat-cell
           *matCellDef="let tx"
-          [class.monto-negativo]="tx.cuentaOrigen === selectedAccount()"
-          [class.monto-positivo]="tx.cuentaOrigen !== selectedAccount()"
+          [class.monto-negativo]="isOutgoing(tx)"
+          [class.monto-positivo]="!isOutgoing(tx)"
         >
           {{ signedMonto(tx) | number: '1.2-2' }}
         </td>
@@ -51,7 +72,9 @@
 
       <ng-container matColumnDef="estado">
         <th mat-header-cell *matHeaderCellDef>Estado</th>
-        <td mat-cell *matCellDef="let tx">{{ tx.estado }}</td>
+        <td mat-cell *matCellDef="let tx">
+          <span class="status-badge" [class]="estadoClass(tx.estado)">{{ tx.estado }}</span>
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="creadoEn">
@@ -62,12 +85,12 @@
       <ng-container matColumnDef="acciones">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let tx">
-          <a mat-button [routerLink]="['/transactions', tx.id]">Ver detalle</a>
+          <a mat-button color="primary" [routerLink]="['/transactions', tx.id]">Ver detalle</a>
         </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" class="tx-row"></tr>
     </table>
   }
 </section>

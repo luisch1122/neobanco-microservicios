@@ -5,11 +5,12 @@ import { MatTableModule } from '@angular/material/table';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AccountService } from '../../accounts/account.service';
 import { TransactionService } from '../transaction.service';
 import { Account } from '../../../shared/models/account.model';
-import { Transaction } from '../../../shared/models/transaction.model';
+import { EstadoTransaccion, Transaction } from '../../../shared/models/transaction.model';
 import { extractErrorMessage } from '../../../shared/utils/api-error.util';
 
 @Component({
@@ -21,6 +22,7 @@ import { extractErrorMessage } from '../../../shared/utils/api-error.util';
     MatFormFieldModule,
     MatSelectModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule,
   ],
   selector: 'app-list',
@@ -38,7 +40,7 @@ export class List implements OnInit {
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
 
-  readonly columns = ['id', 'cuentaOrigen', 'cuentaDestino', 'monto', 'estado', 'creadoEn', 'acciones'];
+  readonly columns = ['direccion', 'cuentaOrigen', 'cuentaDestino', 'monto', 'estado', 'creadoEn', 'acciones'];
 
   ngOnInit(): void {
     this.accountService.list().subscribe((accounts) => this.ownAccounts.set(accounts));
@@ -57,6 +59,14 @@ export class List implements OnInit {
 
   signedMonto(tx: Transaction): number {
     return tx.cuentaOrigen === this.selectedAccount() ? -tx.monto : tx.monto;
+  }
+
+  isOutgoing(tx: Transaction): boolean {
+    return tx.cuentaOrigen === this.selectedAccount();
+  }
+
+  estadoClass(estado: EstadoTransaccion): string {
+    return 'estado-' + estado.toLowerCase();
   }
 
   private loadTransactions(numeroCuenta: string): void {
