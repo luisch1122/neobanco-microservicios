@@ -3,9 +3,10 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AccountService } from '../account.service';
-import { Account, EstadoCuenta } from '../../../shared/models/account.model';
+import { Account, EstadoCuenta, TipoCuenta } from '../../../shared/models/account.model';
 import { extractErrorMessage } from '../../../shared/utils/api-error.util';
 
 @Component({
@@ -15,6 +16,7 @@ import { extractErrorMessage } from '../../../shared/utils/api-error.util';
     RouterLink,
     MatCardModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule,
   ],
   selector: 'app-detail',
@@ -68,5 +70,13 @@ export class Detail implements OnInit {
         this.updatingStatus.set(false);
       },
     });
+  }
+
+  iconForTipo(tipo: TipoCuenta): string {
+    return tipo === 'AHORRO' ? 'savings' : 'account_balance_wallet';
+  }
+
+  statusClass(estado: Account['estadoCuenta']): string {
+    return 'status-' + estado.toLowerCase();
   }
 }

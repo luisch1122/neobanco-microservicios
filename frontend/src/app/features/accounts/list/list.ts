@@ -3,13 +3,14 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { AccountService } from '../account.service';
-import { Account } from '../../../shared/models/account.model';
+import { Account, TipoCuenta } from '../../../shared/models/account.model';
 import { extractErrorMessage } from '../../../shared/utils/api-error.util';
 
 @Component({
-  imports: [RouterLink, DecimalPipe, MatTableModule, MatButtonModule, MatProgressSpinnerModule],
+  imports: [RouterLink, DecimalPipe, MatTableModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   selector: 'app-list',
   styleUrl: './list.css',
   templateUrl: './list.html',
@@ -34,5 +35,13 @@ export class List implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  iconForTipo(tipo: TipoCuenta): string {
+    return tipo === 'AHORRO' ? 'savings' : 'account_balance_wallet';
+  }
+
+  statusClass(estado: Account['estadoCuenta']): string {
+    return 'status-' + estado.toLowerCase();
   }
 }
