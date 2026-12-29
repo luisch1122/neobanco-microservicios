@@ -1,1 +1,36 @@
-<p>create works!</p>
+<div class="create-page">
+  <mat-card class="create-card">
+    <mat-card-header>
+      <mat-card-title>Nueva cuenta</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="create-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Tipo de cuenta</mat-label>
+          <mat-select formControlName="tipoCuenta">
+            <mat-option value="AHORRO">Ahorro</mat-option>
+            <mat-option value="CORRIENTE">Corriente</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Moneda</mat-label>
+          <input matInput formControlName="moneda" maxlength="3" />
+        </mat-form-field>
+
+        @if (errorMessage()) {
+          <p class="error-message">{{ errorMessage() }}</p>
+        }
+
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+          @if (saving()) {
+            <mat-spinner diameter="20" />
+          } @else {
+            Crear cuenta
+          }
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,1 +1,83 @@
-<p>profile works!</p>
+<section class="profile-page">
+  <h1>Mi perfil</h1>
+
+  @if (loading()) {
+    <mat-spinner diameter="32" />
+  } @else if (loadError()) {
+    <p class="error-message">{{ loadError() }}</p>
+  } @else {
+    <div class="profile-grid">
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Datos personales</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="profile-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Nombre</mat-label>
+              <input matInput formControlName="nombre" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Email</mat-label>
+              <input matInput type="email" formControlName="email" />
+            </mat-form-field>
+
+            @if (profile(); as p) {
+              <p class="meta">Estado: {{ p.estado }} · Miembro desde {{ p.creadoEn | date: 'mediumDate' }}</p>
+            }
+
+            @if (profileMessage()) {
+              <p class="success-message">{{ profileMessage() }}</p>
+            }
+            @if (profileError()) {
+              <p class="error-message">{{ profileError() }}</p>
+            }
+
+            <button mat-flat-button color="primary" type="submit" [disabled]="profileSaving()">
+              @if (profileSaving()) {
+                <mat-spinner diameter="20" />
+              } @else {
+                Guardar cambios
+              }
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Cambiar contraseña</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="profile-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Contraseña actual</mat-label>
+              <input matInput type="password" formControlName="currentPassword" autocomplete="current-password" />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Nueva contraseña</mat-label>
+              <input matInput type="password" formControlName="newPassword" autocomplete="new-password" />
+            </mat-form-field>
+
+            @if (passwordMessage()) {
+              <p class="success-message">{{ passwordMessage() }}</p>
+            }
+            @if (passwordError()) {
+              <p class="error-message">{{ passwordError() }}</p>
+            }
+
+            <button mat-flat-button color="primary" type="submit" [disabled]="passwordSaving()">
+              @if (passwordSaving()) {
+                <mat-spinner diameter="20" />
+              } @else {
+                Actualizar contraseña
+              }
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  }
+</section>

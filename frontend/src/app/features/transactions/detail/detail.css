@@ -1,0 +1,12 @@
+.monto {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.warning {
+  color: #b36b00;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+}

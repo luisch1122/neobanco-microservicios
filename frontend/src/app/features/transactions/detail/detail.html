@@ -1,0 +1,32 @@
+<section class="detail-page">
+  @if (loading()) {
+    <mat-spinner diameter="32" />
+  } @else if (errorMessage()) {
+    <p class="error-message">{{ errorMessage() }}</p>
+  } @else if (transaction(); as tx) {
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Transacción #{{ tx.id }}</mat-card-title>
+        <mat-card-subtitle>{{ tx.estado }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p>De <strong>{{ tx.cuentaOrigen }}</strong> a <strong>{{ tx.cuentaDestino }}</strong></p>
+        <p class="monto">{{ tx.monto | number: '1.2-2' }}</p>
+        @if (tx.motivoFallo) {
+          <p class="warning">Motivo: {{ tx.motivoFallo }}</p>
+        }
+        @if (tx.pasoPendiente) {
+          <p class="warning">Paso pendiente de conciliación: {{ tx.pasoPendiente }}</p>
+        }
+        <p>Fecha: {{ tx.creadoEn | date: 'medium' }}</p>
+      </mat-card-content>
+
+      <mat-card-actions>
+        <a mat-button [routerLink]="['/transactions']" [queryParams]="{ numeroCuenta: tx.cuentaOrigen }">
+          Volver a movimientos
+        </a>
+      </mat-card-actions>
+    </mat-card>
+  }
+</section>

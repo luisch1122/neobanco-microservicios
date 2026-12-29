@@ -1,0 +1,8 @@
+.balance {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+}

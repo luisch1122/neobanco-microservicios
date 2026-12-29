@@ -1,1 +1,38 @@
-<p>detail works!</p>
+<section class="detail-page">
+  @if (loading()) {
+    <mat-spinner diameter="32" />
+  } @else if (errorMessage() && !account()) {
+    <p class="error-message">{{ errorMessage() }}</p>
+  } @else if (account(); as account) {
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title>Cuenta {{ account.numeroCuenta }}</mat-card-title>
+        <mat-card-subtitle>{{ account.tipoCuenta }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p class="balance">{{ account.saldo | number: '1.2-2' }} {{ account.moneda }}</p>
+        <p>Estado: {{ account.estadoCuenta }}</p>
+        <p>Creada el {{ account.creadoEn | date: 'medium' }}</p>
+
+        @if (errorMessage()) {
+          <p class="error-message">{{ errorMessage() }}</p>
+        }
+      </mat-card-content>
+
+      <mat-card-actions>
+        <a mat-button [routerLink]="['/transactions']" [queryParams]="{ numeroCuenta: account.numeroCuenta }">
+          Ver movimientos
+        </a>
+        <a mat-button routerLink="/transactions/transfer">Transferir</a>
+        <button mat-button (click)="toggleStatus()" [disabled]="updatingStatus()">
+          @if (account.estadoCuenta === 'ACTIVA') {
+            Inactivar cuenta
+          } @else {
+            Activar cuenta
+          }
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  }
+</section>

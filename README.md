@@ -305,7 +305,8 @@ Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones RE
 - [x] Automatizar build y pruebas del frontend con GitHub Actions (`.github/workflows/deploy-frontend.yml`).
 - [x] Configurar Nginx en `vm-gateway` como reverse proxy y servidor de estáticos (`gateway/nginx/neobanco.conf`).
 - [x] Desplegar el frontend en `vm-gateway` vía SSH/SCP desde el runner de `vm-backend` (job `deploy-to-gateway`).
-- [ ] **Rehacer el frontend Angular desde cero** (el anterior fue una primera iteración rápida para demostrar el backend; ahora se reconstruye integrando `ms-auth-users`, `ms-cuentas` y `ms-transacciones` por completo — auth, perfil, cuentas, transferencias, historial — con el mismo esquema de trabajo que el backend: desarrollo propio con revisión).
+- [x] **Rehacer el frontend Angular desde cero** (el anterior fue una primera iteración rápida para demostrar el backend; ahora integra `ms-auth-users`, `ms-cuentas` y `ms-transacciones` por completo — auth, perfil, cuentas, transferencias, historial — ver [`frontend/README.md`](frontend/README.md)).
+- [x] Implementar en el frontend la gestión de cuentas (`/accounts`: listado, alta, detalle) y transferencias (`/transactions/transfer`, historial y detalle con el monto en negativo/positivo según el rol de la cuenta).
 - [x] Externalizar `SECRET_KEY` del JWT (`TokenJwtConfig`) a variable de entorno (`jwt.secret` / secreto `JWT_SECRET` en GitHub Actions).
 - [x] Extraer una librería compartida de validación de JWT (`common-security`) para los microservicios consumidores (ver [ADR-0004](docs/adr/0004-common-security-modulo-independiente.md)), publicada en GitHub Packages.
 - [x] Crear el proyecto base de `ms-cuentas` (Java 25, Spring Boot 4, `common-security` como dependencia).
@@ -376,7 +377,15 @@ El microservicio `ms-transacciones` ya cuenta con un flujo funcional de:
 
 El repositorio ya es público; los workflows de CI/CD fueron ajustados para que los jobs de verificación (`test-and-verify`) corran en `ubuntu-latest` en lugar de `self-hosted`, evitando exponer las VMs a ejecución de código de Pull Requests externos.
 
-El frontend Angular (`frontend/`) tuvo una primera iteración (Angular 22 + Angular Material, registro/login/perfil contra `ms-auth-users`, con su propio pipeline de CI/CD) pensada como demostrador rápido mientras avanzaba el backend. **Esa versión se está rehaciendo desde cero**: con el backend ya cubriendo auth, cuentas y transferencias, el frontend se reconstruye integrando los tres microservicios por completo (auth, perfil, cuentas, transferencias, historial), siguiendo el mismo esquema de trabajo que el backend (desarrollo del usuario, revisión de Copilot). Mientras tanto, `vm-gateway` sigue sirviendo la versión anterior.
+El frontend Angular (`frontend/`) fue reconstruido desde cero: tras una primera iteración rápida (Angular 22 + Angular Material, solo registro/login/perfil contra `ms-auth-users`) pensada como demostrador mientras avanzaba el backend, ahora integra los tres microservicios por completo:
+
+- Registro, login y gestión de perfil (`ms-auth-users`): actualizar nombre/email y cambiar contraseña.
+- Cuentas (`ms-cuentas`): listado de cuentas propias, alta de cuenta nueva (tipo/moneda) y detalle con saldo y estado.
+- Transferencias e historial (`ms-transacciones`): formulario de transferencia con idempotencia generada en cliente, panel de confirmación de éxito/fallo con opciones para volver al inicio o repetir, historial de movimientos por cuenta (monto en negativo/rojo si la cuenta sale como origen, positivo/verde si es destino) y detalle de una transacción puntual.
+- Sesión basada en signals (`AuthService`), interceptores HTTP para adjuntar el JWT y para cerrar sesión automáticamente ante un 401, y guard de rutas (`authGuard`).
+- Suite de pruebas con Vitest y pipeline de CI/CD propio (`.github/workflows/deploy-frontend.yml`) que construye y despliega a `vm-gateway` al hacer merge a `main`.
+
+Ver [`frontend/README.md`](frontend/README.md) para el detalle de arquitectura, estructura de carpetas y cómo levantarlo en local.
 
 `vm-gateway` cuenta con Nginx configurado (`gateway/nginx/neobanco.conf`) como reverse proxy hacia `ms-auth-users` (`/api/` → `vm-backend:8081`) y servidor de los archivos estáticos del frontend.
 

@@ -1,0 +1,38 @@
+.profile-page h1 {
+  margin-bottom: 16px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-form button {
+  margin-top: 8px;
+  align-self: flex-start;
+}
+
+.meta {
+  opacity: 0.75;
+  font-size: 0.85rem;
+  margin: 0 0 8px;
+}
+
+.success-message {
+  color: #1b873f;
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+}

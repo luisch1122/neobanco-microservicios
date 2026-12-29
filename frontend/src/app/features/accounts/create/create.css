@@ -1,0 +1,26 @@
+.create-page {
+  display: flex;
+  justify-content: center;
+  padding-top: 24px;
+}
+
+.create-card {
+  width: 100%;
+  max-width: 420px;
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.create-form button {
+  margin-top: 8px;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+}

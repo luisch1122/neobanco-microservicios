@@ -1,0 +1,73 @@
+<section class="transactions-page">
+  <h1>Movimientos</h1>
+
+  <mat-form-field appearance="outline" class="account-select">
+    <mat-label>Cuenta</mat-label>
+    <mat-select [value]="selectedAccount()" (selectionChange)="onAccountChange($event.value)">
+      @for (account of ownAccounts(); track account.id) {
+        <mat-option [value]="account.numeroCuenta">
+          {{ account.numeroCuenta }} · {{ account.tipoCuenta }}
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (loading()) {
+    <mat-spinner diameter="32" />
+  } @else if (errorMessage()) {
+    <p class="error-message">{{ errorMessage() }}</p>
+  } @else if (!selectedAccount()) {
+    <p>Selecciona una cuenta para ver sus movimientos.</p>
+  } @else if (transactions().length === 0) {
+    <p>Esta cuenta aún no tiene movimientos.</p>
+  } @else {
+    <table mat-table [dataSource]="transactions()" class="transactions-table">
+      <ng-container matColumnDef="id">
+        <th mat-header-cell *matHeaderCellDef>ID</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.id }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cuentaOrigen">
+        <th mat-header-cell *matHeaderCellDef>Origen</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.cuentaOrigen }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cuentaDestino">
+        <th mat-header-cell *matHeaderCellDef>Destino</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.cuentaDestino }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="monto">
+        <th mat-header-cell *matHeaderCellDef>Monto</th>
+        <td
+          mat-cell
+          *matCellDef="let tx"
+          [class.monto-negativo]="tx.cuentaOrigen === selectedAccount()"
+          [class.monto-positivo]="tx.cuentaOrigen !== selectedAccount()"
+        >
+          {{ signedMonto(tx) | number: '1.2-2' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="estado">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.estado }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="creadoEn">
+        <th mat-header-cell *matHeaderCellDef>Fecha</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.creadoEn | date: 'short' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="acciones">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let tx">
+          <a mat-button [routerLink]="['/transactions', tx.id]">Ver detalle</a>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+    </table>
+  }
+</section>

@@ -1,0 +1,71 @@
+<div class="transfer-page">
+  <mat-card class="transfer-card">
+    <mat-card-header>
+      <mat-card-title>Transferir dinero</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+      @if (result(); as transaction; ) {
+        @if (transaction.estado === 'COMPLETADA') {
+          <div class="success-panel">
+            <mat-icon class="success-icon">check_circle</mat-icon>
+            <p class="success-title">¡Transferencia exitosa!</p>
+            <p class="success-detail">
+              Transacción #{{ transaction.id }} completada por {{ transaction.monto }}
+            </p>
+            <div class="success-actions">
+              <button mat-stroked-button color="primary" routerLink="/home">Volver al inicio</button>
+              <button mat-flat-button color="primary" (click)="startNewTransfer()">Hacer otra transferencia</button>
+            </div>
+          </div>
+        } @else {
+          <p class="result-message warning">
+            Transacción #{{ transaction.id }}: {{ transaction.estado }}
+            @if (transaction.motivoFallo) {
+              — {{ transaction.motivoFallo }}
+            }
+          </p>
+          <div class="success-actions">
+            <button mat-stroked-button color="primary" routerLink="/home">Volver al inicio</button>
+            <button mat-flat-button color="primary" (click)="startNewTransfer()">Intentar de nuevo</button>
+          </div>
+        }
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" class="transfer-form">
+          <mat-form-field appearance="outline">
+            <mat-label>Cuenta de origen</mat-label>
+            <mat-select formControlName="cuentaOrigen">
+              @for (account of ownAccounts(); track account.id) {
+                <mat-option [value]="account.numeroCuenta">
+                  {{ account.numeroCuenta }} · {{ account.tipoCuenta }} ({{ account.saldo }} {{ account.moneda }})
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Cuenta de destino</mat-label>
+            <input matInput formControlName="cuentaDestino" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Monto</mat-label>
+            <input matInput type="number" step="0.01" formControlName="monto" />
+          </mat-form-field>
+
+          @if (errorMessage()) {
+            <p class="error-message">{{ errorMessage() }}</p>
+          }
+
+          <button mat-flat-button color="primary" type="submit" [disabled]="sending()">
+            @if (sending()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              Transferir
+            }
+          </button>
+        </form>
+      }
+    </mat-card-content>
+  </mat-card>
+</div>

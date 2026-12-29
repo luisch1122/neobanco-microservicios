@@ -1,1 +1,35 @@
-<p>dashboard works!</p>
+<section class="dashboard">
+  <h1>Hola{{ authService.displayName() ? ',' : '' }} {{ authService.displayName() }}</h1>
+
+  <div class="quick-actions">
+    <a mat-stroked-button routerLink="/accounts/create">Nueva cuenta</a>
+    <a mat-stroked-button routerLink="/transactions/transfer">Transferir</a>
+    <a mat-stroked-button routerLink="/accounts">Ver todas mis cuentas</a>
+  </div>
+
+  @if (loading()) {
+    <mat-spinner diameter="32" />
+  } @else if (errorMessage()) {
+    <p class="error-message">{{ errorMessage() }}</p>
+  } @else if (accounts().length === 0) {
+    <p>Aún no tienes cuentas. Crea la primera para empezar a operar.</p>
+  } @else {
+    <div class="accounts-grid">
+      @for (account of accounts(); track account.id) {
+        <mat-card>
+          <mat-card-header>
+            <mat-card-title>{{ account.tipoCuenta }}</mat-card-title>
+            <mat-card-subtitle>{{ account.numeroCuenta }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="balance">{{ account.saldo | number: '1.2-2' }} {{ account.moneda }}</p>
+            <p class="status">Estado: {{ account.estadoCuenta }}</p>
+          </mat-card-content>
+          <mat-card-actions>
+            <a mat-button [routerLink]="['/accounts', account.numeroCuenta]">Ver detalle</a>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+</section>
