@@ -1,5 +1,7 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormBuilder, FormGroupDirective, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,6 +18,7 @@ import { extractErrorMessage } from '../../../shared/utils/api-error.util';
 
 @Component({
   imports: [
+    DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
     MatCardModule,
@@ -45,9 +48,32 @@ export class Transfer implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     cuentaOrigen: ['', [Validators.required]],
-    cuentaDestino: ['', [Validators.required]],
-    monto: [0, [Validators.required, Validators.min(0.01)]],
+    cuentaDestino: ['', [Validators.required, Validators.pattern(/^\d+$/)]],
+    monto: [null as number | null, [Validators.required, Validators.min(0.01)]],
   });
+
+  private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  /** Cuenta de origen seleccionada, para mostrar su saldo disponible y validar fondos. */
+  readonly selectedOriginAccount = computed(() => {
+    const cuentaOrigen = this.formValue().cuentaOrigen;
+    return this.ownAccounts().find((account) => account.numeroCuenta === cuentaOrigen) ?? null;
+  });
+
+  /** Aviso de fondos insuficientes calculado en cliente, antes de llamar al backend. */
+  readonly insufficientFunds = computed(() => {
+    const account = this.selectedOriginAccount();
+    const monto = this.formValue().monto;
+    return !!account && !!monto && monto > account.saldo;
+  });
+
+  /** La cuenta destino no puede ser igual a la de origen. */
+  readonly sameAccount = computed(() => {
+    const { cuentaOrigen, cuentaDestino } = this.formValue();
+    return !!cuentaOrigen && !!cuentaDestino && cuentaOrigen === cuentaDestino;
+  });
+
+  readonly canSubmit = computed(() => !this.insufficientFunds() && !this.sameAccount());
 
   ngOnInit(): void {
     this.loadAccounts();
@@ -65,7 +91,7 @@ export class Transfer implements OnInit {
   }
 
   submit(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || !this.canSubmit()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -76,6 +102,7 @@ export class Transfer implements OnInit {
 
     const request = {
       ...this.form.getRawValue(),
+      monto: this.form.getRawValue().monto as number,
       idempotencyKey: this.transactionService.generateIdempotencyKey(),
     };
 
@@ -97,6 +124,16 @@ export class Transfer implements OnInit {
   startNewTransfer(): void {
     this.result.set(null);
     this.errorMessage.set(null);
-    this.formDirective?.resetForm({ cuentaOrigen: '', cuentaDestino: '', monto: 0 });
+    this.formDirective?.resetForm({ cuentaOrigen: '', cuentaDestino: '', monto: null });
+  }
+
+  /** Impide introducir caracteres distintos a dígitos en la cuenta de destino. */
+  onCuentaDestinoInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitsOnly = input.value.replace(/\D/g, '');
+    if (digitsOnly !== input.value) {
+      input.value = digitsOnly;
+      this.form.controls.cuentaDestino.setValue(digitsOnly);
+    }
   }
 }
