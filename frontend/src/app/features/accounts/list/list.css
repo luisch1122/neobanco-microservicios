@@ -47,6 +47,16 @@
   width: 100%;
 }
 
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .accounts-table {
+  min-width: 560px;
+}
+
 .account-row:hover {
   background: var(--mat-sys-surface-container, #f3edf7);
 }
@@ -94,4 +104,15 @@
 
 .error-message {
   color: var(--mat-sys-error, #b3261e);
+}
+
+@media (max-width: 480px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header a {
+    justify-content: center;
+  }
 }

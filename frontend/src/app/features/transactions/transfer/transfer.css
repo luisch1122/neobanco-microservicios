@@ -126,3 +126,9 @@ mat-card-subtitle {
   flex-wrap: wrap;
   margin-top: 16px;
 }
+
+@media (max-width: 480px) {
+  .transfer-page {
+    padding-top: 12px;
+  }
+}

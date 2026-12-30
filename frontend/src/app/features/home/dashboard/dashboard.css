@@ -78,7 +78,7 @@
 
 .accounts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -123,4 +123,20 @@
 
 .error-message {
   color: var(--mat-sys-error, #b3261e);
+}
+
+@media (max-width: 480px) {
+  .dashboard-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .totals {
+    justify-content: flex-start;
+  }
+
+  .quick-actions a {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }

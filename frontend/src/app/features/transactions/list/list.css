@@ -43,6 +43,16 @@
   width: 100%;
 }
 
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .transactions-table {
+  min-width: 720px;
+}
+
 .tx-row:hover {
   background: var(--mat-sys-surface-container, #f3edf7);
 }
@@ -105,4 +115,10 @@
 .estado-revertida {
   background: #f0f0f0;
   color: #616161;
+}
+
+@media (max-width: 480px) {
+  .account-select {
+    max-width: 100%;
+  }
 }

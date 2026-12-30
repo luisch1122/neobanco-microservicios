@@ -69,3 +69,9 @@ mat-card-subtitle {
   font-size: 0.9rem;
   margin: 0 0 8px;
 }
+
+@media (max-width: 480px) {
+  .create-page {
+    padding-top: 12px;
+  }
+}

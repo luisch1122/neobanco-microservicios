@@ -58,7 +58,7 @@
 
 .profile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -115,4 +115,20 @@
   color: var(--mat-sys-error, #b3261e);
   font-size: 0.9rem;
   margin: 0 0 8px;
+}
+
+@media (max-width: 480px) {
+  .profile-header {
+    flex-wrap: wrap;
+  }
+
+  .avatar {
+    width: 48px;
+    height: 48px;
+    font-size: 1.1rem;
+  }
+
+  .meta {
+    flex-wrap: wrap;
+  }
 }
