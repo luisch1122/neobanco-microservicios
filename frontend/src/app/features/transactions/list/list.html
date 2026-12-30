@@ -94,5 +94,32 @@
       <tr mat-row *matRowDef="let row; columns: columns" class="tx-row"></tr>
     </table>
     </div>
+
+    <div class="mobile-cards">
+      @for (tx of transactions(); track tx.id) {
+        <a class="tx-card" [routerLink]="['/transactions', tx.id]">
+          <div class="tx-card-top">
+            @if (isOutgoing(tx)) {
+              <mat-icon class="direction-icon outgoing" title="Enviado">call_made</mat-icon>
+              <span class="tx-card-cuenta">{{ tx.cuentaDestino }}</span>
+            } @else {
+              <mat-icon class="direction-icon incoming" title="Recibido">call_received</mat-icon>
+              <span class="tx-card-cuenta">{{ tx.cuentaOrigen }}</span>
+            }
+            <span
+              class="tx-card-monto"
+              [class.monto-negativo]="isOutgoing(tx)"
+              [class.monto-positivo]="!isOutgoing(tx)"
+            >
+              {{ signedMonto(tx) | number: '1.2-2' }}
+            </span>
+          </div>
+          <div class="tx-card-bottom">
+            <span class="status-badge" [class]="estadoClass(tx.estado)">{{ tx.estado }}</span>
+            <span class="tx-card-fecha">{{ tx.creadoEn | date: 'short' }}</span>
+          </div>
+        </a>
+      }
+    </div>
   }
 </section>

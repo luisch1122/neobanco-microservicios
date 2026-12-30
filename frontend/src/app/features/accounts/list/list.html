@@ -68,5 +68,21 @@
       <tr mat-row *matRowDef="let row; columns: columns" class="account-row"></tr>
     </table>
     </div>
+
+    <div class="mobile-cards">
+      @for (account of accounts(); track account.id) {
+        <a class="account-card" [routerLink]="['/accounts', account.numeroCuenta]">
+          <div class="account-card-top">
+            <span class="tipo-cell">
+              <mat-icon class="tipo-icon">{{ iconForTipo(account.tipoCuenta) }}</mat-icon>
+              {{ account.tipoCuenta }}
+            </span>
+            <span class="status-badge" [class]="statusClass(account.estadoCuenta)">{{ account.estadoCuenta }}</span>
+          </div>
+          <div class="account-card-numero">{{ account.numeroCuenta }}</div>
+          <div class="account-card-saldo saldo-cell">{{ account.saldo | number: '1.2-2' }} {{ account.moneda }}</div>
+        </a>
+      }
+    </div>
   }
 </section>

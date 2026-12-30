@@ -122,3 +122,61 @@
     max-width: 100%;
   }
 }
+
+.mobile-cards {
+  display: none;
+}
+
+.tx-card {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-low, #f7f2fa);
+  text-decoration: none;
+  color: inherit;
+}
+
+.tx-card + .tx-card {
+  margin-top: 10px;
+}
+
+.tx-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tx-card-cuenta {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-card-monto {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tx-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.tx-card-fecha {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .table-scroll {
+    display: none;
+  }
+
+  .mobile-cards {
+    display: block;
+  }
+}

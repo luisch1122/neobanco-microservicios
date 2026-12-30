@@ -116,3 +116,48 @@
     justify-content: center;
   }
 }
+
+.mobile-cards {
+  display: none;
+}
+
+.account-card {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-low, #f7f2fa);
+  text-decoration: none;
+  color: inherit;
+}
+
+.account-card + .account-card {
+  margin-top: 10px;
+}
+
+.account-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-card-numero {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.account-card-saldo {
+  margin-top: 4px;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .table-scroll {
+    display: none;
+  }
+
+  .mobile-cards {
+    display: block;
+  }
+}
