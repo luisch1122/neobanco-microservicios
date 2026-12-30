@@ -1,0 +1,77 @@
+.brand-icon {
+  margin-right: 8px;
+}
+
+.brand {
+  font-weight: 600;
+  margin-right: 24px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 4px;
+}
+
+.nav-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-links a.active-link {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.user-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.user-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  margin-left: -2px;
+}
+
+.mobile-menu-trigger {
+  display: none;
+}
+
+.app-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+@media (max-width: 720px) {
+  .nav-links,
+  .user-name,
+  .caret {
+    display: none;
+  }
+
+  .mobile-menu-trigger {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-content {
+    padding: 16px 12px;
+  }
+
+  .brand {
+    margin-right: 8px;
+  }
+}

@@ -1,0 +1,125 @@
+<section class="transactions-page">
+  <div class="page-header">
+    <h1>Movimientos</h1>
+    <p class="subtitle">Consulta el historial de transferencias de una cuenta</p>
+  </div>
+
+  <mat-form-field appearance="outline" class="account-select">
+    <mat-label>Cuenta</mat-label>
+    <mat-icon matPrefix>account_balance_wallet</mat-icon>
+    <mat-select [value]="selectedAccount()" (selectionChange)="onAccountChange($event.value)">
+      @for (account of ownAccounts(); track account.id) {
+        <mat-option [value]="account.numeroCuenta">
+          {{ account.numeroCuenta }} · {{ account.tipoCuenta }}
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  @if (loading()) {
+    <div class="state-panel">
+      <mat-spinner diameter="32" />
+    </div>
+  } @else if (errorMessage()) {
+    <div class="state-panel">
+      <mat-icon class="state-icon error">error_outline</mat-icon>
+      <p class="error-message">{{ errorMessage() }}</p>
+    </div>
+  } @else if (!selectedAccount()) {
+    <div class="state-panel">
+      <mat-icon class="state-icon">receipt_long</mat-icon>
+      <p>Selecciona una cuenta para ver sus movimientos.</p>
+    </div>
+  } @else if (transactions().length === 0) {
+    <div class="state-panel">
+      <mat-icon class="state-icon">inbox</mat-icon>
+      <p>Esta cuenta aún no tiene movimientos.</p>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table mat-table [dataSource]="transactions()" class="transactions-table">
+      <ng-container matColumnDef="direccion">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let tx">
+          @if (isOutgoing(tx)) {
+            <mat-icon class="direction-icon outgoing" title="Enviado">call_made</mat-icon>
+          } @else {
+            <mat-icon class="direction-icon incoming" title="Recibido">call_received</mat-icon>
+          }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="cuentaOrigen">
+        <th mat-header-cell *matHeaderCellDef>Origen</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.cuentaOrigen }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cuentaDestino">
+        <th mat-header-cell *matHeaderCellDef>Destino</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.cuentaDestino }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="monto">
+        <th mat-header-cell *matHeaderCellDef>Monto</th>
+        <td
+          mat-cell
+          *matCellDef="let tx"
+          [class.monto-negativo]="isOutgoing(tx)"
+          [class.monto-positivo]="!isOutgoing(tx)"
+        >
+          {{ signedMonto(tx) | number: '1.2-2' }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="estado">
+        <th mat-header-cell *matHeaderCellDef>Estado</th>
+        <td mat-cell *matCellDef="let tx">
+          <span class="status-badge" [class]="estadoClass(tx.estado)">{{ tx.estado }}</span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="creadoEn">
+        <th mat-header-cell *matHeaderCellDef>Fecha</th>
+        <td mat-cell *matCellDef="let tx">{{ tx.creadoEn | date: 'short' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="acciones">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let tx">
+          <a mat-button color="primary" [routerLink]="['/transactions', tx.id]">Ver detalle</a>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns" class="tx-row"></tr>
+    </table>
+    </div>
+
+    <div class="mobile-cards">
+      @for (tx of transactions(); track tx.id) {
+        <a class="tx-card" [routerLink]="['/transactions', tx.id]">
+          <div class="tx-card-top">
+            @if (isOutgoing(tx)) {
+              <mat-icon class="direction-icon outgoing" title="Enviado">call_made</mat-icon>
+              <span class="tx-card-cuenta">{{ tx.cuentaDestino }}</span>
+            } @else {
+              <mat-icon class="direction-icon incoming" title="Recibido">call_received</mat-icon>
+              <span class="tx-card-cuenta">{{ tx.cuentaOrigen }}</span>
+            }
+            <span
+              class="tx-card-monto"
+              [class.monto-negativo]="isOutgoing(tx)"
+              [class.monto-positivo]="!isOutgoing(tx)"
+            >
+              {{ signedMonto(tx) | number: '1.2-2' }}
+            </span>
+          </div>
+          <div class="tx-card-bottom">
+            <span class="status-badge" [class]="estadoClass(tx.estado)">{{ tx.estado }}</span>
+            <span class="tx-card-fecha">{{ tx.creadoEn | date: 'short' }}</span>
+          </div>
+        </a>
+      }
+    </div>
+  }
+</section>

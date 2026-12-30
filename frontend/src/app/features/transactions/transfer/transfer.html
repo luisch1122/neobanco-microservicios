@@ -1,0 +1,125 @@
+<div class="transfer-page">
+  <mat-card class="transfer-card">
+    <div class="transfer-brand">
+      <mat-icon class="transfer-brand-icon">swap_horiz</mat-icon>
+      <span class="transfer-brand-name">Transferir dinero</span>
+    </div>
+
+    <mat-card-header>
+      <mat-card-subtitle>Envía dinero entre tus cuentas o hacia una cuenta de otra persona</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      @if (result(); as transaction; ) {
+        @if (transaction.estado === 'COMPLETADA') {
+          <div class="success-panel">
+            <mat-icon class="success-icon">check_circle</mat-icon>
+            <p class="success-title">¡Transferencia exitosa!</p>
+            <p class="success-detail">
+              Transacción #{{ transaction.id }} completada por {{ transaction.monto | number: '1.2-2' }}
+            </p>
+            <div class="success-actions">
+              <button mat-stroked-button color="primary" routerLink="/home">Volver al inicio</button>
+              <button mat-flat-button color="primary" (click)="startNewTransfer()">Hacer otra transferencia</button>
+            </div>
+          </div>
+        } @else {
+          <div class="failure-panel">
+            <mat-icon class="failure-icon">error_outline</mat-icon>
+            <p class="result-message warning">
+              Transacción #{{ transaction.id }}: {{ transaction.estado }}
+              @if (transaction.motivoFallo) {
+                — {{ transaction.motivoFallo }}
+              }
+            </p>
+            <div class="success-actions">
+              <button mat-stroked-button color="primary" routerLink="/home">Volver al inicio</button>
+              <button mat-flat-button color="primary" (click)="startNewTransfer()">Intentar de nuevo</button>
+            </div>
+          </div>
+        }
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" class="transfer-form">
+          <mat-form-field appearance="outline">
+            <mat-label>Cuenta de origen</mat-label>
+            <mat-icon matPrefix>account_balance_wallet</mat-icon>
+            <mat-select formControlName="cuentaOrigen" [disabled]="loadingAccounts()">
+              @for (account of ownAccounts(); track account.id) {
+                <mat-option [value]="account.numeroCuenta">
+                  {{ account.numeroCuenta }} · {{ account.tipoCuenta }} ({{ account.saldo | number: '1.2-2' }}
+                  {{ account.moneda }})
+                </mat-option>
+              }
+            </mat-select>
+            @if (loadingAccounts()) {
+              <mat-hint>Cargando tus cuentas…</mat-hint>
+            } @else if (selectedOriginAccount(); as origin) {
+              <mat-hint>Disponible: {{ origin.saldo | number: '1.2-2' }} {{ origin.moneda }}</mat-hint>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Cuenta de destino</mat-label>
+            <mat-icon matPrefix>account_balance</mat-icon>
+            <input
+              matInput
+              formControlName="cuentaDestino"
+              placeholder="Número de cuenta"
+              inputmode="numeric"
+              (input)="onCuentaDestinoInput($event)"
+            />
+            @if (sameAccount()) {
+              <mat-error>La cuenta de destino debe ser distinta a la de origen</mat-error>
+            } @else if (form.controls.cuentaDestino.invalid && form.controls.cuentaDestino.touched) {
+              <mat-error>Ingresa solo números de cuenta</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Monto</mat-label>
+            <mat-icon matPrefix>payments</mat-icon>
+            <input
+              matInput
+              type="text"
+              inputmode="decimal"
+              formControlName="monto"
+              placeholder="0.00"
+              (input)="onMontoInput($event)"
+            />
+            @if (form.controls.monto.invalid && form.controls.monto.touched) {
+              <mat-error>Ingresa un monto válido mayor a 0, con máximo 2 decimales</mat-error>
+            }
+          </mat-form-field>
+
+          @if (insufficientFunds()) {
+            <p class="error-message">
+              <mat-icon inline>error_outline</mat-icon>
+              Fondos insuficientes: el monto supera el saldo disponible en la cuenta de origen.
+            </p>
+          }
+
+          @if (errorMessage()) {
+            <p class="error-message">
+              <mat-icon inline>error_outline</mat-icon>
+              {{ errorMessage() }}
+            </p>
+          }
+
+          <button
+            mat-flat-button
+            color="primary"
+            type="submit"
+            class="submit-button"
+            [disabled]="sending() || loadingAccounts()"
+          >
+            @if (sending()) {
+              <mat-spinner diameter="20" />
+            } @else {
+              Transferir
+            }
+          </button>
+        </form>
+      }
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,19 +1,28 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AuthService } from '../../../core/auth/auth.service';
+import { extractErrorMessage } from '../../../shared/utils/api-error.util';
 
-import { AuthService } from '../../../core/services/auth.service';
-import { RegisterRequest, ValidationErrorResponse } from '../../../core/models/auth.models';
+function passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
+  const password = control.get('password')?.value;
+  const confirmPassword = control.get('confirmPassword')?.value;
+  return password === confirmPassword ? null : { passwordMismatch: true };
+}
 
 @Component({
-  selector: 'app-register',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -21,74 +30,61 @@ import { RegisterRequest, ValidationErrorResponse } from '../../../core/models/a
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatProgressSpinnerModule
+    MatIconModule,
+    MatProgressSpinnerModule,
   ],
+  selector: 'app-register',
+  styleUrl: './register.css',
   templateUrl: './register.html',
-  styleUrl: './register.scss'
 })
 export class Register {
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  readonly form = this.formBuilder.group({
-    nombre: ['', [Validators.required]],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]]
-  });
+  readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly hidePassword = signal(true);
+  readonly hideConfirmPassword = signal(true);
 
-  readonly submitting = signal(false);
-  readonly successMessage = signal<string | null>(null);
-  readonly generalError = signal<string | null>(null);
+  readonly form = this.fb.nonNullable.group(
+    {
+      nombre: ['', [Validators.required]],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    { validators: passwordsMatchValidator },
+  );
 
   submit(): void {
-    this.successMessage.set(null);
-    this.generalError.set(null);
-
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const request = this.form.getRawValue() as RegisterRequest;
-    this.submitting.set(true);
+    this.loading.set(true);
+    this.errorMessage.set(null);
 
-    this.authService.register(request).subscribe({
+    const { nombre, email, password } = this.form.getRawValue();
+
+    this.authService.register({ nombre, email, password }).subscribe({
       next: () => {
-        this.submitting.set(false);
-        this.router.navigate(['/login'], { queryParams: { registrado: 'ok' } });
+        this.loading.set(false);
+        this.router.navigate(['/login']);
       },
-      error: (error: HttpErrorResponse) => {
-        this.submitting.set(false);
-        this.applyServerErrors(error);
-      }
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(extractErrorMessage(err, 'No se pudo completar el registro'));
+      },
     });
   }
 
-  /**
-   * Vuelca los errores de validacion devueltos por el backend (mapa
-   * campo -> mensaje, ver ValidationErrorResponse) sobre los controles
-   * correspondientes del formulario, o muestra un error general si la
-   * respuesta no tiene ese formato.
-   */
-  private applyServerErrors(error: HttpErrorResponse): void {
-    if (error.status === 400 && error.error && typeof error.error === 'object') {
-      const validationErrors = error.error as ValidationErrorResponse;
-      let matchedAny = false;
+  togglePasswordVisibility(): void {
+    this.hidePassword.update((hidden) => !hidden);
+  }
 
-      Object.entries(validationErrors).forEach(([field, message]) => {
-        const control = this.form.get(field);
-        if (control) {
-          control.setErrors({ server: message });
-          matchedAny = true;
-        }
-      });
-
-      if (matchedAny) {
-        return;
-      }
-    }
-
-    this.generalError.set('No se pudo completar el registro. Intenta nuevamente.');
+  toggleConfirmPasswordVisibility(): void {
+    this.hideConfirmPassword.update((hidden) => !hidden);
   }
 }

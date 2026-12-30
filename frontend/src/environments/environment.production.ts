@@ -1,7 +1,10 @@
+// Entorno de producción: las peticiones van relativas al mismo host
+// (https://192.168.56.10/...), y es Nginx (vm-gateway) quien hace de reverse
+// proxy hacia cada microservicio en vm-backend según el prefijo de ruta
+// (ver gateway/nginx/neobanco.conf).
 export const environment = {
   production: true,
-  // En producción, el frontend se sirve detrás del API Gateway (Nginx),
-  // que enruta /auth hacia ms-auth-users. Ajustar segun la configuracion
-  // final del gateway en vm-gateway (192.168.56.10).
-  apiUrl: '/api'
+  authApiUrl: '/api',
+  cuentasApiUrl: '/api/cuentas',
+  transaccionesApiUrl: '/api/transacciones',
 };

@@ -1,0 +1,61 @@
+<section class="detail-page">
+  <a mat-button routerLink="/accounts" class="back-link">
+    <mat-icon>arrow_back</mat-icon>
+    Volver a mis cuentas
+  </a>
+
+  @if (loading()) {
+    <div class="state-panel">
+      <mat-spinner diameter="32" />
+    </div>
+  } @else if (errorMessage() && !account()) {
+    <div class="state-panel">
+      <mat-icon class="state-icon error">error_outline</mat-icon>
+      <p class="error-message">{{ errorMessage() }}</p>
+    </div>
+  } @else if (account(); as account) {
+    <mat-card class="detail-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="account-icon">{{ iconForTipo(account.tipoCuenta) }}</mat-icon>
+        <mat-card-title>Cuenta {{ account.numeroCuenta }}</mat-card-title>
+        <mat-card-subtitle>{{ account.tipoCuenta }}</mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p class="balance">{{ account.saldo | number: '1.2-2' }} {{ account.moneda }}</p>
+        <span class="status-badge" [class]="statusClass(account.estadoCuenta)">{{ account.estadoCuenta }}</span>
+        <p class="created-at">
+          <mat-icon inline>calendar_today</mat-icon>
+          Creada el {{ account.creadoEn | date: 'medium' }}
+        </p>
+
+        @if (errorMessage()) {
+          <p class="error-message">{{ errorMessage() }}</p>
+        }
+      </mat-card-content>
+
+      <mat-card-actions class="detail-actions">
+        <a mat-stroked-button color="primary" [routerLink]="['/transactions']" [queryParams]="{ numeroCuenta: account.numeroCuenta }">
+          <mat-icon>receipt_long</mat-icon>
+          Ver movimientos
+        </a>
+        <a mat-stroked-button color="primary" routerLink="/transactions/transfer">
+          <mat-icon>swap_horiz</mat-icon>
+          Transferir
+        </a>
+        <button mat-stroked-button (click)="toggleStatus()" [disabled]="updatingStatus()">
+          @if (updatingStatus()) {
+            <mat-spinner diameter="18" />
+          } @else if (account.estadoCuenta === 'ACTIVA') {
+            <mat-icon>block</mat-icon>
+          } @else {
+            <mat-icon>check_circle</mat-icon>
+          }
+          @if (!updatingStatus()) {
+            <span>{{ account.estadoCuenta === 'ACTIVA' ? 'Inactivar cuenta' : 'Activar cuenta' }}</span>
+          }
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  }
+</section>

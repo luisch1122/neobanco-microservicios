@@ -1,0 +1,70 @@
+<section class="dashboard">
+  <div class="dashboard-header">
+    <div>
+      <h1>Hola{{ authService.displayName() ? ',' : '' }} {{ authService.displayName() }} 👋</h1>
+      <p class="subtitle">Este es el resumen de tus cuentas</p>
+    </div>
+
+    @if (!loading() && totalsByMoneda().length > 0) {
+      <div class="totals">
+        @for (total of totalsByMoneda(); track total.moneda) {
+          <div class="total-chip">
+            <span class="total-label">Total {{ total.moneda }}</span>
+            <span class="total-amount">{{ total.total | number: '1.2-2' }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="quick-actions">
+    <a mat-flat-button color="primary" routerLink="/accounts/create">
+      <mat-icon>add_card</mat-icon>
+      Nueva cuenta
+    </a>
+    <a mat-stroked-button color="primary" routerLink="/transactions/transfer">
+      <mat-icon>swap_horiz</mat-icon>
+      Transferir
+    </a>
+    <a mat-stroked-button color="primary" routerLink="/accounts">
+      <mat-icon>list_alt</mat-icon>
+      Ver todas mis cuentas
+    </a>
+  </div>
+
+  @if (loading()) {
+    <div class="state-panel">
+      <mat-spinner diameter="32" />
+    </div>
+  } @else if (errorMessage()) {
+    <div class="state-panel">
+      <mat-icon class="state-icon error">error_outline</mat-icon>
+      <p class="error-message">{{ errorMessage() }}</p>
+    </div>
+  } @else if (accounts().length === 0) {
+    <div class="state-panel">
+      <mat-icon class="state-icon">account_balance</mat-icon>
+      <p>Aún no tienes cuentas. Crea la primera para empezar a operar.</p>
+      <a mat-flat-button color="primary" routerLink="/accounts/create">Crear mi primera cuenta</a>
+    </div>
+  } @else {
+    <div class="accounts-grid">
+      @for (account of accounts(); track account.id) {
+        <mat-card class="account-card">
+          <mat-card-header>
+            <mat-icon mat-card-avatar class="account-icon">{{ iconForTipo(account.tipoCuenta) }}</mat-icon>
+            <mat-card-title>{{ account.tipoCuenta }}</mat-card-title>
+            <mat-card-subtitle>{{ account.numeroCuenta }}</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="balance">{{ account.saldo | number: '1.2-2' }} {{ account.moneda }}</p>
+            <span class="status-badge" [class]="statusClass(account.estadoCuenta)">{{ account.estadoCuenta }}</span>
+          </mat-card-content>
+          <mat-card-actions>
+            <a mat-button color="primary" [routerLink]="['/accounts', account.numeroCuenta]">Ver detalle</a>
+          </mat-card-actions>
+        </mat-card>
+      }
+    </div>
+  }
+</section>

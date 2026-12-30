@@ -1,0 +1,55 @@
+<section class="detail-page">
+  @if (loading()) {
+    <div class="state-panel">
+      <mat-spinner diameter="32" />
+    </div>
+  } @else if (errorMessage()) {
+    <div class="state-panel">
+      <mat-icon class="state-icon error">error_outline</mat-icon>
+      <p class="error-message">{{ errorMessage() }}</p>
+    </div>
+  } @else if (transaction(); as tx) {
+    <a mat-button [routerLink]="['/transactions']" [queryParams]="{ numeroCuenta: tx.cuentaOrigen }" class="back-link">
+      <mat-icon>arrow_back</mat-icon>
+      Volver a movimientos
+    </a>
+
+    <mat-card class="detail-card">
+      <mat-card-header>
+        <mat-icon mat-card-avatar class="estado-avatar" [class]="estadoClass(tx.estado)">{{ estadoIcon(tx.estado) }}</mat-icon>
+        <mat-card-title>Transacción #{{ tx.id }}</mat-card-title>
+        <mat-card-subtitle>
+          <span class="status-badge" [class]="estadoClass(tx.estado)">{{ tx.estado }}</span>
+        </mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p class="route">
+          <mat-icon inline>account_balance_wallet</mat-icon>
+          {{ tx.cuentaOrigen }}
+          <mat-icon inline class="route-arrow">arrow_forward</mat-icon>
+          <mat-icon inline>account_balance</mat-icon>
+          {{ tx.cuentaDestino }}
+        </p>
+        <p class="monto">{{ tx.monto | number: '1.2-2' }}</p>
+
+        @if (tx.motivoFallo) {
+          <p class="warning">
+            <mat-icon inline>warning_amber</mat-icon>
+            Motivo: {{ tx.motivoFallo }}
+          </p>
+        }
+        @if (tx.pasoPendiente) {
+          <p class="warning">
+            <mat-icon inline>pending_actions</mat-icon>
+            Paso pendiente de conciliación: {{ tx.pasoPendiente }}
+          </p>
+        }
+        <p class="fecha">
+          <mat-icon inline>calendar_today</mat-icon>
+          Fecha: {{ tx.creadoEn | date: 'medium' }}
+        </p>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>

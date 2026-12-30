@@ -1,0 +1,182 @@
+.page-header {
+  margin-bottom: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  opacity: 0.7;
+}
+
+.account-select {
+  width: 100%;
+  max-width: 360px;
+  display: block;
+  margin-bottom: 16px;
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 16px;
+}
+
+.state-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  opacity: 0.5;
+}
+
+.state-icon.error {
+  color: var(--mat-sys-error, #b3261e);
+  opacity: 1;
+}
+
+.transactions-table {
+  width: 100%;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .transactions-table {
+  min-width: 720px;
+}
+
+.tx-row:hover {
+  background: var(--mat-sys-surface-container, #f3edf7);
+}
+
+.direction-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.direction-icon.outgoing {
+  color: #b3261e;
+}
+
+.direction-icon.incoming {
+  color: #2e7d32;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.monto-negativo {
+  color: #b3261e;
+  font-weight: 600;
+}
+
+.monto-positivo {
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.estado-completada {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
+.estado-pendiente,
+.estado-pendiente_verificacion {
+  background: #fff4e5;
+  color: #b36b00;
+}
+
+.estado-fallida,
+.estado-fallo_critico_sin_compensar {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.estado-revertida {
+  background: #f0f0f0;
+  color: #616161;
+}
+
+@media (max-width: 480px) {
+  .account-select {
+    max-width: 100%;
+  }
+}
+
+.mobile-cards {
+  display: none;
+}
+
+.tx-card {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-low, #f7f2fa);
+  text-decoration: none;
+  color: inherit;
+}
+
+.tx-card + .tx-card {
+  margin-top: 10px;
+}
+
+.tx-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tx-card-cuenta {
+  flex: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tx-card-monto {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tx-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.tx-card-fecha {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .table-scroll {
+    display: none;
+  }
+
+  .mobile-cards {
+    display: block;
+  }
+}

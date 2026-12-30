@@ -1,0 +1,107 @@
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.detail-card {
+  max-width: 560px;
+}
+
+.estado-avatar {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.route {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.route-arrow {
+  opacity: 0.6;
+}
+
+.monto {
+  font-size: 1.6rem;
+  font-weight: 600;
+  margin: 8px 0;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #b36b00;
+}
+
+.fecha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.7;
+  font-size: 0.9rem;
+  margin-top: 16px;
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 16px;
+}
+
+.state-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  opacity: 0.5;
+}
+
+.state-icon.error {
+  color: var(--mat-sys-error, #b3261e);
+  opacity: 1;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.estado-completada {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
+.estado-pendiente,
+.estado-pendiente_verificacion {
+  background: #fff4e5;
+  color: #b36b00;
+}
+
+.estado-fallida,
+.estado-fallo_critico_sin_compensar {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.estado-revertida {
+  background: #f0f0f0;
+  color: #616161;
+}

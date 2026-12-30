@@ -1,1 +1,77 @@
-﻿<router-outlet />
+<mat-toolbar color="primary">
+  <mat-icon class="brand-icon">account_balance</mat-icon>
+  <span class="brand">NeoBanco</span>
+
+  @if (authService.isAuthenticated()) {
+    <nav class="nav-links">
+      <a mat-button routerLink="/home" routerLinkActive="active-link">
+        <mat-icon>home</mat-icon>
+        Inicio
+      </a>
+      <a mat-button routerLink="/accounts" routerLinkActive="active-link">
+        <mat-icon>account_balance_wallet</mat-icon>
+        Cuentas
+      </a>
+      <a mat-button routerLink="/transactions/transfer" routerLinkActive="active-link">
+        <mat-icon>swap_horiz</mat-icon>
+        Transferir
+      </a>
+      <a mat-button routerLink="/profile" routerLinkActive="active-link">
+        <mat-icon>person</mat-icon>
+        Perfil
+      </a>
+    </nav>
+  }
+
+  <span class="spacer"></span>
+
+  @if (authService.isAuthenticated()) {
+    <button mat-button class="user-menu-trigger" [matMenuTriggerFor]="userMenu">
+      <mat-icon>account_circle</mat-icon>
+      <span class="user-name">{{ authService.displayName() }}</span>
+      <mat-icon class="caret">arrow_drop_down</mat-icon>
+    </button>
+
+    <button mat-icon-button class="mobile-menu-trigger" [matMenuTriggerFor]="mobileMenu" aria-label="Menú">
+      <mat-icon>menu</mat-icon>
+    </button>
+
+    <mat-menu #userMenu="matMenu">
+      <a mat-menu-item routerLink="/profile">
+        <mat-icon>person</mat-icon>
+        <span>Mi perfil</span>
+      </a>
+      <button mat-menu-item (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        <span>Cerrar sesión</span>
+      </button>
+    </mat-menu>
+
+    <mat-menu #mobileMenu="matMenu">
+      <a mat-menu-item routerLink="/home">
+        <mat-icon>home</mat-icon>
+        <span>Inicio</span>
+      </a>
+      <a mat-menu-item routerLink="/accounts">
+        <mat-icon>account_balance_wallet</mat-icon>
+        <span>Cuentas</span>
+      </a>
+      <a mat-menu-item routerLink="/transactions/transfer">
+        <mat-icon>swap_horiz</mat-icon>
+        <span>Transferir</span>
+      </a>
+      <a mat-menu-item routerLink="/profile">
+        <mat-icon>person</mat-icon>
+        <span>Perfil</span>
+      </a>
+      <button mat-menu-item (click)="logout()">
+        <mat-icon>logout</mat-icon>
+        <span>Cerrar sesión</span>
+      </button>
+    </mat-menu>
+  }
+</mat-toolbar>
+
+<main class="app-content">
+  <router-outlet />
+</main>

@@ -1,141 +1,144 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  AbstractControl,
+  FormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { AuthService } from '../../core/auth/auth.service';
+import { UserProfile } from '../../shared/models/user.model';
+import { extractErrorMessage } from '../../shared/utils/api-error.util';
 
-import { AuthService } from '../../core/services/auth.service';
-import { GenericErrorResponse, UserProfileResponse } from '../../core/models/auth.models';
+/** Valida que newPassword y confirmPassword coincidan. */
+function passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
+  const newPassword = control.get('newPassword')?.value;
+  const confirmPassword = control.get('confirmPassword')?.value;
+  return newPassword && confirmPassword && newPassword !== confirmPassword ? { passwordMismatch: true } : null;
+}
 
 @Component({
-  selector: 'app-profile',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
+    DatePipe,
     MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatToolbarModule,
-    MatProgressSpinnerModule
+    MatIconModule,
+    MatProgressSpinnerModule,
   ],
+  selector: 'app-profile',
+  styleUrl: './profile.css',
   templateUrl: './profile.html',
-  styleUrl: './profile.scss'
 })
 export class Profile implements OnInit {
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
 
-  readonly loadingProfile = signal(true);
+  readonly profile = signal<UserProfile | null>(null);
+  readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
 
-  readonly profileForm = this.formBuilder.group({
-    nombre: ['', [Validators.required]],
-    email: ['', [Validators.required, Validators.email]]
-  });
-
-  readonly profileSubmitting = signal(false);
-  readonly profileSuccess = signal<string | null>(null);
+  readonly profileSaving = signal(false);
+  readonly profileMessage = signal<string | null>(null);
   readonly profileError = signal<string | null>(null);
 
-  readonly passwordForm = this.formBuilder.group({
-    currentPassword: ['', [Validators.required]],
-    newPassword: ['', [Validators.required, Validators.minLength(8)]]
-  });
-
-  readonly passwordSubmitting = signal(false);
-  readonly passwordSuccess = signal<string | null>(null);
+  readonly passwordSaving = signal(false);
+  readonly passwordMessage = signal<string | null>(null);
   readonly passwordError = signal<string | null>(null);
 
+  readonly profileForm = this.fb.nonNullable.group({
+    nombre: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+  });
+
+  readonly passwordForm = this.fb.nonNullable.group(
+    {
+      currentPassword: ['', [Validators.required]],
+      newPassword: ['', [Validators.required, Validators.minLength(8)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    { validators: passwordsMatchValidator },
+  );
+
+  /** Iniciales para el avatar, a partir del nombre del usuario. */
+  readonly initials = computed(() => {
+    const nombre = this.profile()?.nombre ?? '';
+    return nombre
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('');
+  });
+
   ngOnInit(): void {
-    this.authService.getMe().subscribe({
+    this.authService.me().subscribe({
       next: (profile) => {
-        this.loadingProfile.set(false);
-        this.patchProfileForm(profile);
+        this.profile.set(profile);
+        this.profileForm.setValue({ nombre: profile.nombre, email: profile.email });
+        this.loading.set(false);
       },
-      error: () => {
-        this.loadingProfile.set(false);
-        this.loadError.set('No se pudo cargar tu perfil. Intenta nuevamente más tarde.');
-      }
+      error: (err) => {
+        this.loadError.set(extractErrorMessage(err, 'No se pudo cargar tu perfil'));
+        this.loading.set(false);
+      },
     });
   }
 
-  submitProfile(): void {
-    this.profileSuccess.set(null);
-    this.profileError.set(null);
-
+  saveProfile(): void {
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
       return;
     }
 
-    const request = this.profileForm.getRawValue() as { nombre: string; email: string };
-    this.profileSubmitting.set(true);
+    this.profileSaving.set(true);
+    this.profileMessage.set(null);
+    this.profileError.set(null);
 
-    this.authService.updateMe(request).subscribe({
+    this.authService.updateProfile(this.profileForm.getRawValue()).subscribe({
       next: (profile) => {
-        this.profileSubmitting.set(false);
-        this.patchProfileForm(profile);
-        this.profileSuccess.set('Datos actualizados correctamente.');
+        this.profile.set(profile);
+        this.profileSaving.set(false);
+        this.profileMessage.set('Perfil actualizado correctamente');
       },
-      error: (error: HttpErrorResponse) => {
-        this.profileSubmitting.set(false);
-        this.profileError.set(this.extractBusinessError(error, 'No se pudo actualizar tu perfil.'));
-      }
+      error: (err) => {
+        this.profileSaving.set(false);
+        this.profileError.set(extractErrorMessage(err, 'No se pudo actualizar el perfil'));
+      },
     });
   }
 
-  submitPassword(): void {
-    this.passwordSuccess.set(null);
-    this.passwordError.set(null);
-
+  changePassword(): void {
     if (this.passwordForm.invalid) {
       this.passwordForm.markAllAsTouched();
       return;
     }
 
-    const request = this.passwordForm.getRawValue() as { currentPassword: string; newPassword: string };
-    this.passwordSubmitting.set(true);
+    this.passwordSaving.set(true);
+    this.passwordMessage.set(null);
+    this.passwordError.set(null);
 
-    this.authService.updatePassword(request).subscribe({
+    const { currentPassword, newPassword } = this.passwordForm.getRawValue();
+
+    this.authService.updatePassword({ currentPassword, newPassword }).subscribe({
       next: () => {
-        this.passwordSubmitting.set(false);
-        this.passwordSuccess.set('Contraseña actualizada correctamente.');
+        this.passwordSaving.set(false);
+        this.passwordMessage.set('Contraseña actualizada correctamente');
         this.passwordForm.reset();
       },
-      error: (error: HttpErrorResponse) => {
-        this.passwordSubmitting.set(false);
-        this.passwordError.set(this.extractBusinessError(error, 'No se pudo actualizar tu contraseña.'));
-      }
+      error: (err) => {
+        this.passwordSaving.set(false);
+        this.passwordError.set(extractErrorMessage(err, 'No se pudo actualizar la contraseña'));
+      },
     });
-  }
-
-  goHome(): void {
-    this.router.navigate(['/home']);
-  }
-
-  private patchProfileForm(profile: UserProfileResponse): void {
-    this.profileForm.patchValue({ nombre: profile.nombre, email: profile.email });
-  }
-
-  /**
-   * Los errores de negocio de /auth/me y /auth/me/password llegan como
-   * 400 con el body { error: "mensaje" } (ver GenericErrorResponse en
-   * el contrato OpenAPI de ms-auth-users).
-   */
-  private extractBusinessError(error: HttpErrorResponse, fallback: string): string {
-    if (error.status === 400 && error.error && typeof error.error === 'object') {
-      const body = error.error as GenericErrorResponse;
-      if (body.error) {
-        return body.error;
-      }
-    }
-    return fallback;
   }
 }

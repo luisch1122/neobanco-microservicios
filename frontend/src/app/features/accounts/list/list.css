@@ -1,0 +1,163 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  opacity: 0.7;
+}
+
+.page-header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 16px;
+}
+
+.state-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  opacity: 0.5;
+}
+
+.state-icon.error {
+  color: var(--mat-sys-error, #b3261e);
+  opacity: 1;
+}
+
+.accounts-table {
+  width: 100%;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .accounts-table {
+  min-width: 560px;
+}
+
+.account-row:hover {
+  background: var(--mat-sys-surface-container, #f3edf7);
+}
+
+.tipo-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tipo-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  opacity: 0.7;
+}
+
+.saldo-cell {
+  font-weight: 600;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-activa {
+  background: #e6f4ea;
+  color: #2e7d32;
+}
+
+.status-inactiva {
+  background: #f0f0f0;
+  color: #616161;
+}
+
+.status-bloqueada {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.error-message {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+@media (max-width: 480px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-header a {
+    justify-content: center;
+  }
+}
+
+.mobile-cards {
+  display: none;
+}
+
+.account-card {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container-low, #f7f2fa);
+  text-decoration: none;
+  color: inherit;
+}
+
+.account-card + .account-card {
+  margin-top: 10px;
+}
+
+.account-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-card-numero {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.account-card-saldo {
+  margin-top: 4px;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .table-scroll {
+    display: none;
+  }
+
+  .mobile-cards {
+    display: block;
+  }
+}

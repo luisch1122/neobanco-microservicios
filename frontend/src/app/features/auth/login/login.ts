@@ -1,19 +1,16 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-
-import { AuthService } from '../../../core/services/auth.service';
-import { LoginRequest } from '../../../core/models/auth.models';
+import { AuthService } from '../../../core/auth/auth.service';
+import { extractErrorMessage } from '../../../shared/utils/api-error.util';
 
 @Component({
-  selector: 'app-login',
-  standalone: true,
   imports: [
     ReactiveFormsModule,
     RouterLink,
@@ -21,51 +18,49 @@ import { LoginRequest } from '../../../core/models/auth.models';
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
-    MatProgressSpinnerModule
+    MatIconModule,
+    MatProgressSpinnerModule,
   ],
+  selector: 'app-login',
+  styleUrl: './login.css',
   templateUrl: './login.html',
-  styleUrl: './login.scss'
 })
 export class Login {
-  private readonly formBuilder = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
 
-  readonly form = this.formBuilder.group({
+  readonly loading = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+  readonly hidePassword = signal(true);
+
+  readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required]]
+    password: ['', [Validators.required]],
   });
 
-  readonly submitting = signal(false);
-  readonly generalError = signal<string | null>(null);
-  readonly justRegistered = this.route.snapshot.queryParamMap.get('registrado') === 'ok';
-
   submit(): void {
-    this.generalError.set(null);
-
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    const request = this.form.getRawValue() as LoginRequest;
-    this.submitting.set(true);
+    this.loading.set(true);
+    this.errorMessage.set(null);
 
-    this.authService.login(request).subscribe({
+    this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
-        this.submitting.set(false);
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/home';
-        this.router.navigateByUrl(returnUrl);
+        this.loading.set(false);
+        this.router.navigate(['/home']);
       },
-      error: (error: HttpErrorResponse) => {
-        this.submitting.set(false);
-        if (error.status === 401) {
-          this.generalError.set('Email o contraseña incorrectos.');
-        } else {
-          this.generalError.set('No se pudo iniciar sesión. Intenta nuevamente.');
-        }
-      }
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(extractErrorMessage(err, 'Email o contraseña incorrectos'));
+      },
     });
+  }
+
+  togglePasswordVisibility(): void {
+    this.hidePassword.update((hidden) => !hidden);
   }
 }

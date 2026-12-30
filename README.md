@@ -64,6 +64,13 @@ flowchart TB
 | Redis | Control de idempotencia para evitar operaciones duplicadas | Caché / claves de idempotencia |
 | RabbitMQ | Transporte de eventos asíncronos entre servicios | Colas y mensajes |
 
+> **Nota**: el diagrama anterior es la arquitectura **objetivo/planeada** del
+> portafolio completo (incluye `ms-notificaciones`, `ms-auditoria`, Redis y
+> RabbitMQ, aún no implementados). Para diagramas **de lo que ya existe hoy**
+> (clases y secuencias reales de cada microservicio, más un diagrama de
+> arquitectura solo con los componentes desplegados), ver
+> [`docs/diagramas/`](docs/diagramas/arquitectura-general.md).
+
 ## Flujo general
 
 1. El usuario interactúa con la aplicación Angular.
@@ -282,6 +289,20 @@ Para que el proyecto sea evaluable como portfolio, se documentarán y demostrar�
 
 Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones REST, mensajes RabbitMQ, logs con `correlation-id`, resultados de pruebas y ejecuciones exitosas del pipeline.
 
+### Capturas del frontend (desktop / móvil)
+
+Capturas tomadas en `1440x900` (desktop) y `375x812` (móvil, iPhone X) para validar el diseño responsivo.
+
+<table>
+<tr><th>Pantalla</th><th>Desktop</th><th>Móvil</th></tr>
+<tr><td>Login</td><td><img src="docs/screenshots/01-login-desktop.png" width="480" alt="Login desktop"></td><td><img src="docs/screenshots/01-login-mobile.png" width="180" alt="Login móvil"></td></tr>
+<tr><td>Dashboard</td><td><img src="docs/screenshots/02-dashboard-desktop.png" width="480" alt="Dashboard desktop"></td><td><img src="docs/screenshots/02-dashboard-mobile.png" width="180" alt="Dashboard móvil"></td></tr>
+<tr><td>Mis cuentas</td><td><img src="docs/screenshots/03-accounts-desktop.png" width="480" alt="Cuentas desktop"></td><td><img src="docs/screenshots/03-accounts-mobile.png" width="180" alt="Cuentas móvil"></td></tr>
+<tr><td>Transferencia</td><td><img src="docs/screenshots/04-transfer-desktop.png" width="480" alt="Transferencia desktop"></td><td><img src="docs/screenshots/04-transfer-mobile.png" width="180" alt="Transferencia móvil"></td></tr>
+<tr><td>Movimientos</td><td><img src="docs/screenshots/05-movimientos-desktop.png" width="480" alt="Movimientos desktop"></td><td><img src="docs/screenshots/05-movimientos-mobile.png" width="180" alt="Movimientos móvil"></td></tr>
+<tr><td>Perfil</td><td><img src="docs/screenshots/06-profile-desktop.png" width="480" alt="Perfil desktop"></td><td><img src="docs/screenshots/06-profile-mobile.png" width="180" alt="Perfil móvil"></td></tr>
+</table>
+
 ## Hoja de ruta
 
 - [x] Crear el proyecto base de `ms-auth-users` (Java 25, Spring Boot 4).
@@ -298,6 +319,8 @@ Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones RE
 - [x] Automatizar build y pruebas del frontend con GitHub Actions (`.github/workflows/deploy-frontend.yml`).
 - [x] Configurar Nginx en `vm-gateway` como reverse proxy y servidor de estáticos (`gateway/nginx/neobanco.conf`).
 - [x] Desplegar el frontend en `vm-gateway` vía SSH/SCP desde el runner de `vm-backend` (job `deploy-to-gateway`).
+- [x] **Rehacer el frontend Angular desde cero** (el anterior fue una primera iteración rápida para demostrar el backend; ahora integra `ms-auth-users`, `ms-cuentas` y `ms-transacciones` por completo — auth, perfil, cuentas, transferencias, historial — ver [`frontend/README.md`](frontend/README.md)).
+- [x] Implementar en el frontend la gestión de cuentas (`/accounts`: listado, alta, detalle) y transferencias (`/transactions/transfer`, historial y detalle con el monto en negativo/positivo según el rol de la cuenta).
 - [x] Externalizar `SECRET_KEY` del JWT (`TokenJwtConfig`) a variable de entorno (`jwt.secret` / secreto `JWT_SECRET` en GitHub Actions).
 - [x] Extraer una librería compartida de validación de JWT (`common-security`) para los microservicios consumidores (ver [ADR-0004](docs/adr/0004-common-security-modulo-independiente.md)), publicada en GitHub Packages.
 - [x] Crear el proyecto base de `ms-cuentas` (Java 25, Spring Boot 4, `common-security` como dependencia).
@@ -368,15 +391,15 @@ El microservicio `ms-transacciones` ya cuenta con un flujo funcional de:
 
 El repositorio ya es público; los workflows de CI/CD fueron ajustados para que los jobs de verificación (`test-and-verify`) corran en `ubuntu-latest` en lugar de `self-hosted`, evitando exponer las VMs a ejecución de código de Pull Requests externos.
 
-El frontend Angular (`frontend/`) ya cuenta con:
+El frontend Angular (`frontend/`) fue reconstruido desde cero: tras una primera iteración rápida (Angular 22 + Angular Material, solo registro/login/perfil contra `ms-auth-users`) pensada como demostrador mientras avanzaba el backend, ahora integra los tres microservicios por completo:
 
-- Proyecto base en Angular 22 con Angular Material (tema M3) y animaciones.
-- Formularios reactivos de registro y login, con manejo de errores de validación devueltos por el backend.
-- Servicio de autenticación (`AuthService`) basado en signals, con persistencia de token/email en `localStorage`.
-- Interceptor HTTP que adjunta el JWT a las peticiones salientes (excluyendo `/auth/register` y `/auth/login`) y guard de rutas que protege vistas autenticadas.
-- Flujo completo validado manualmente en `ng serve` contra el backend real de `ms-auth-users` (registro, login y acceso a una vista protegida).
-- Sección de perfil (`/profile`) para actualizar nombre/email y cambiar la contraseña, consumiendo `GET/PUT /auth/me` y `PUT /auth/me/password`.
-- Pipeline de CI/CD (`.github/workflows/deploy-frontend.yml`) que instala dependencias, corre pruebas unitarias y verifica el build en cada Pull Request, y despliega el build de producción a `vm-gateway` vía SSH/SCP al hacer merge a `main`.
+- Registro, login y gestión de perfil (`ms-auth-users`): actualizar nombre/email y cambiar contraseña.
+- Cuentas (`ms-cuentas`): listado de cuentas propias, alta de cuenta nueva (tipo/moneda) y detalle con saldo y estado.
+- Transferencias e historial (`ms-transacciones`): formulario de transferencia con idempotencia generada en cliente, panel de confirmación de éxito/fallo con opciones para volver al inicio o repetir, historial de movimientos por cuenta (monto en negativo/rojo si la cuenta sale como origen, positivo/verde si es destino) y detalle de una transacción puntual.
+- Sesión basada en signals (`AuthService`), interceptores HTTP para adjuntar el JWT y para cerrar sesión automáticamente ante un 401, y guard de rutas (`authGuard`).
+- Suite de pruebas con Vitest y pipeline de CI/CD propio (`.github/workflows/deploy-frontend.yml`) que construye y despliega a `vm-gateway` al hacer merge a `main`.
+
+Ver [`frontend/README.md`](frontend/README.md) para el detalle de arquitectura, estructura de carpetas y cómo levantarlo en local.
 
 `vm-gateway` cuenta con Nginx configurado (`gateway/nginx/neobanco.conf`) como reverse proxy hacia `ms-auth-users` (`/api/` → `vm-backend:8081`) y servidor de los archivos estáticos del frontend.
 
