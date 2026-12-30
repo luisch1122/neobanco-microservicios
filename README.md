@@ -293,14 +293,15 @@ Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones RE
 
 Capturas tomadas en `1440x900` (desktop) y `375x812` (móvil, iPhone X) para validar el diseño responsivo.
 
-| Pantalla | Desktop | Móvil |
-|---|---|---|
-| Login | ![Login desktop](docs/screenshots/01-login-desktop.png) | ![Login móvil](docs/screenshots/01-login-mobile.png) |
-| Dashboard | ![Dashboard desktop](docs/screenshots/02-dashboard-desktop.png) | ![Dashboard móvil](docs/screenshots/02-dashboard-mobile.png) |
-| Mis cuentas | ![Cuentas desktop](docs/screenshots/03-accounts-desktop.png) | ![Cuentas móvil](docs/screenshots/03-accounts-mobile.png) |
-| Transferencia | ![Transferencia desktop](docs/screenshots/04-transfer-desktop.png) | ![Transferencia móvil](docs/screenshots/04-transfer-mobile.png) |
-| Movimientos | ![Movimientos desktop](docs/screenshots/05-movimientos-desktop.png) | ![Movimientos móvil](docs/screenshots/05-movimientos-mobile.png) |
-| Perfil | ![Perfil desktop](docs/screenshots/06-profile-desktop.png) | ![Perfil móvil](docs/screenshots/06-profile-mobile.png) |
+<table>
+<tr><th>Pantalla</th><th>Desktop</th><th>Móvil</th></tr>
+<tr><td>Login</td><td><img src="docs/screenshots/01-login-desktop.png" width="480" alt="Login desktop"></td><td><img src="docs/screenshots/01-login-mobile.png" width="180" alt="Login móvil"></td></tr>
+<tr><td>Dashboard</td><td><img src="docs/screenshots/02-dashboard-desktop.png" width="480" alt="Dashboard desktop"></td><td><img src="docs/screenshots/02-dashboard-mobile.png" width="180" alt="Dashboard móvil"></td></tr>
+<tr><td>Mis cuentas</td><td><img src="docs/screenshots/03-accounts-desktop.png" width="480" alt="Cuentas desktop"></td><td><img src="docs/screenshots/03-accounts-mobile.png" width="180" alt="Cuentas móvil"></td></tr>
+<tr><td>Transferencia</td><td><img src="docs/screenshots/04-transfer-desktop.png" width="480" alt="Transferencia desktop"></td><td><img src="docs/screenshots/04-transfer-mobile.png" width="180" alt="Transferencia móvil"></td></tr>
+<tr><td>Movimientos</td><td><img src="docs/screenshots/05-movimientos-desktop.png" width="480" alt="Movimientos desktop"></td><td><img src="docs/screenshots/05-movimientos-mobile.png" width="180" alt="Movimientos móvil"></td></tr>
+<tr><td>Perfil</td><td><img src="docs/screenshots/06-profile-desktop.png" width="480" alt="Perfil desktop"></td><td><img src="docs/screenshots/06-profile-mobile.png" width="180" alt="Perfil móvil"></td></tr>
+</table>
 
 ## Hoja de ruta
 
