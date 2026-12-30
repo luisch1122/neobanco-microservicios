@@ -289,6 +289,19 @@ Para que el proyecto sea evaluable como portfolio, se documentarán y demostrar�
 
 Las evidencias recomendadas son capturas del frontend, ejemplos de peticiones REST, mensajes RabbitMQ, logs con `correlation-id`, resultados de pruebas y ejecuciones exitosas del pipeline.
 
+### Capturas del frontend (desktop / móvil)
+
+Capturas tomadas en `1440x900` (desktop) y `375x812` (móvil, iPhone X) para validar el diseño responsivo.
+
+| Pantalla | Desktop | Móvil |
+|---|---|---|
+| Login | ![Login desktop](docs/screenshots/01-login-desktop.png) | ![Login móvil](docs/screenshots/01-login-mobile.png) |
+| Dashboard | ![Dashboard desktop](docs/screenshots/02-dashboard-desktop.png) | ![Dashboard móvil](docs/screenshots/02-dashboard-mobile.png) |
+| Mis cuentas | ![Cuentas desktop](docs/screenshots/03-accounts-desktop.png) | ![Cuentas móvil](docs/screenshots/03-accounts-mobile.png) |
+| Transferencia | ![Transferencia desktop](docs/screenshots/04-transfer-desktop.png) | ![Transferencia móvil](docs/screenshots/04-transfer-mobile.png) |
+| Movimientos | ![Movimientos desktop](docs/screenshots/05-movimientos-desktop.png) | ![Movimientos móvil](docs/screenshots/05-movimientos-mobile.png) |
+| Perfil | ![Perfil desktop](docs/screenshots/06-profile-desktop.png) | ![Perfil móvil](docs/screenshots/06-profile-mobile.png) |
+
 ## Hoja de ruta
 
 - [x] Crear el proyecto base de `ms-auth-users` (Java 25, Spring Boot 4).
