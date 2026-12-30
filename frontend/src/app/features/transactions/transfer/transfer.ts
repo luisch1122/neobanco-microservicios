@@ -46,10 +46,13 @@ export class Transfer implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   readonly result = signal<Transaction | null>(null);
 
+  /** Acepta un entero o decimal con máximo 2 dígitos tras el punto (precisión de moneda). */
+  private static readonly MONTO_PATTERN = /^\d+(\.\d{1,2})?$/;
+
   readonly form = this.fb.nonNullable.group({
     cuentaOrigen: ['', [Validators.required]],
     cuentaDestino: ['', [Validators.required, Validators.pattern(/^\d+$/)]],
-    monto: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    monto: ['', [Validators.required, Validators.pattern(Transfer.MONTO_PATTERN), Validators.min(0.01)]],
   });
 
   private readonly formValue = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
@@ -63,7 +66,7 @@ export class Transfer implements OnInit {
   /** Aviso de fondos insuficientes calculado en cliente, antes de llamar al backend. */
   readonly insufficientFunds = computed(() => {
     const account = this.selectedOriginAccount();
-    const monto = this.formValue().monto;
+    const monto = Number(this.formValue().monto);
     return !!account && !!monto && monto > account.saldo;
   });
 
@@ -102,7 +105,7 @@ export class Transfer implements OnInit {
 
     const request = {
       ...this.form.getRawValue(),
-      monto: this.form.getRawValue().monto as number,
+      monto: Number(this.form.getRawValue().monto),
       idempotencyKey: this.transactionService.generateIdempotencyKey(),
     };
 
@@ -124,7 +127,7 @@ export class Transfer implements OnInit {
   startNewTransfer(): void {
     this.result.set(null);
     this.errorMessage.set(null);
-    this.formDirective?.resetForm({ cuentaOrigen: '', cuentaDestino: '', monto: null });
+    this.formDirective?.resetForm({ cuentaOrigen: '', cuentaDestino: '', monto: '' });
   }
 
   /** Impide introducir caracteres distintos a dígitos en la cuenta de destino. */
@@ -135,5 +138,26 @@ export class Transfer implements OnInit {
       input.value = digitsOnly;
       this.form.controls.cuentaDestino.setValue(digitsOnly);
     }
+  }
+
+  /**
+   * Sanea el monto mientras se escribe: solo dígitos y un único punto decimal,
+   * con máximo 2 decimales. Evita que valores con precisión excesiva (donde el
+   * exceso se pierde al convertir a number) se puedan introducir siquiera.
+   */
+  onMontoInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    let sanitized = input.value.replace(/[^\d.]/g, '');
+
+    const firstDot = sanitized.indexOf('.');
+    if (firstDot !== -1) {
+      sanitized =
+        sanitized.slice(0, firstDot + 1) + sanitized.slice(firstDot + 1).replace(/\./g, '').slice(0, 2);
+    }
+
+    if (sanitized !== input.value) {
+      input.value = sanitized;
+    }
+    this.form.controls.monto.setValue(sanitized);
   }
 }
